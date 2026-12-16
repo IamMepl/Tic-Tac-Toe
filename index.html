@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tic Tac Toe v1.0</title>
+  <title>Tic Tac Toe v1.1</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="favicon.png">
 </head>
@@ -17,6 +17,7 @@
     <label for="boardSize">Choose Board Size:</label>
     <select id="boardSize">
       <option value="3">3 x 3</option>
+      <option value="4">4 x 4</option>
       <option value="6">6 x 6</option>
       <option value="8">8 x 8</option>
     </select>
@@ -34,28 +35,44 @@
       <option value="hard">Hard</option>
     </select>
 
-    <p class="rule">Get 3 in a row to win.</p>
+    <p id="ruleText" class="rule">Get 3 in a row to win.</p>
     <button id="startButton" type="button">Start Game</button>
-    <small class="version">Version 1.0</small>
+    <small class="version">Version 2.0</small>
   </div>
 
   <div id="game" class="screen hidden">
+    <div id="cpuRow">
+      <svg id="character" viewBox="0 0 200 220" aria-hidden="true">
+        <!-- body / cloak -->
+        <path d="M60 146 Q100 134 140 146 L162 214 L38 214 Z" fill="#2e3a8c" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M44 200 L38 214 L162 214 L156 200 Q100 210 44 200 Z" fill="#6b2b6b"/>
+        <path d="M96 150 L92 205 M104 150 L108 205" stroke="#1b2468" stroke-width="2" fill="none"/>
+        <ellipse cx="100" cy="146" rx="34" ry="10" fill="#fff" stroke="#bbb" stroke-width="2"/>
+        <circle cx="76" cy="184" r="11" fill="#fff" stroke="#bbb" stroke-width="2"/>
+        <circle cx="124" cy="184" r="11" fill="#fff" stroke="#bbb" stroke-width="2"/>
+        <!-- hair (back), head, fringe -->
+        <path d="M50 104 C48 38 152 38 150 104 L152 144 L48 144 Z" fill="#2a2a6b" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="100" cy="104" r="40" fill="#fbf3e4" stroke="#222" stroke-width="2.5"/>
+        <path d="M58 100 C56 50 144 50 142 100 L142 93 L58 93 Z" fill="#2a2a6b" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- face (changes with mood) -->
+        <g id="face" fill="#222" stroke="#222" stroke-width="2.5" stroke-linecap="round"></g>
+      </svg>
+      <div id="bubble" class="hidden"></div>
+    </div>
+
     <h2 id="turnInfo">Your Turn</h2>
     <div id="timer">Time Left: 20s</div>
     <div id="timerBarContainer">
       <div id="timerBar"></div>
     </div>
-    <div id="boardWrapper">
-      <div id="board"></div>
-      <svg id="winLine" aria-hidden="true"></svg>
-    </div>
-    <button id="backHome" class="small" type="button">Back to Home</button>
-  </div>
 
-  <div id="result" class="screen hidden">
-    <h1 id="resultText"></h1>
-    <button id="rematchButton" type="button">Rematch</button>
-    <button id="homeButton" type="button">Home</button>
+    <svg id="board" viewBox="0 0 300 300" aria-label="Game board"></svg>
+
+    <button id="backHome" class="small" type="button">Back to Home</button>
+    <div id="endButtons" class="hidden">
+      <button id="rematchButton" type="button">Rematch</button>
+      <button id="homeButton" type="button">Home</button>
+    </div>
   </div>
 
   <script src="script.js"></script>
