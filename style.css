@@ -3,9 +3,10 @@
 }
 
 body {
-  font-family: Arial, sans-serif;
+  font-family: "Courier New", ui-monospace, monospace;
   text-align: center;
-  background-color: #f2f2f2;
+  background-color: #f6f4ef;
+  color: #222;
   margin: 0;
   padding: 16px;
 }
@@ -19,7 +20,7 @@ body {
 }
 
 .hidden {
-  display: none;
+  display: none !important;
 }
 
 label {
@@ -30,93 +31,34 @@ label {
 select {
   padding: 6px 10px;
   font-size: 16px;
+  font-family: inherit;
+  background: #fff;
+  border: 2px solid #333;
+  border-radius: 6px;
 }
 
 .rule,
 .version {
-  color: #666;
+  color: #777;
 }
 
 .version {
   margin-top: 16px;
 }
 
-#soundButton {
-  display: block;
-  margin: 0 0 0 auto;
-}
-
-#boardWrapper {
-  position: relative;
-  margin-top: 20px;
-}
-
-#board {
-  display: grid;
-  gap: 5px;
-}
-
-.cell {
-  width: var(--cell-size, 60px);
-  height: var(--cell-size, 60px);
-  padding: 0;
-  margin: 0;
-  background-color: white;
-  border: 2px solid #333;
-  border-radius: 4px;
-  font-size: calc(var(--cell-size, 60px) * 0.55);
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
-
-.cell:hover {
-  background-color: #e6e6e6;
-}
-
-.cell.x {
-  color: #1976d2;
-}
-
-.cell.o {
-  color: #e53935;
-}
-
-.cell.win {
-  background-color: #fff3b0;
-}
-
-#winLine {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-#winLine line {
-  stroke: #222;
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw 0.5s ease forwards;
-}
-
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 button {
   margin-top: 20px;
   padding: 10px 20px;
   font-size: 16px;
+  font-family: inherit;
+  background: #fff;
+  border: 2px solid #333;
+  border-radius: 6px;
   cursor: pointer;
+}
+
+button:hover {
+  background: #ece9e1;
 }
 
 button.small {
@@ -125,8 +67,78 @@ button.small {
   font-size: 14px;
 }
 
+#soundButton {
+  display: block;
+  margin: 0 0 0 auto;
+}
+
+#endButtons {
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- Opponent ---------- */
+#cpuRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(92vw, 480px);
+  min-height: 100px;
+}
+
+#character {
+  width: 90px;
+  height: auto;
+  flex: none;
+  animation: bob 3s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+#bubble {
+  position: relative;
+  flex: 1;
+  padding: 8px 12px;
+  background: #fff;
+  border: 2px solid #333;
+  border-radius: 14px;
+  font-size: 14px;
+  text-align: left;
+  animation: pop 0.2s ease;
+}
+
+#bubble::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  background: #fff;
+  border-left: 2px solid #333;
+  border-bottom: 2px solid #333;
+  transform: rotate(45deg);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* ---------- Timer ---------- */
+#turnInfo {
+  margin: 8px 0 0;
+}
+
 #timer {
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: 18px;
   color: #ff3333;
 }
@@ -145,4 +157,43 @@ button.small {
   width: 100%;
   background-color: #4CAF50;
   transition: width 1s linear;
+}
+
+/* ---------- Board (hand-drawn look) ---------- */
+#board {
+  width: min(92vw, 480px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-top: 14px;
+  touch-action: manipulation;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.hit:hover {
+  fill: rgba(0, 0, 0, 0.06);
+}
+
+.ink {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 0.45s ease forwards;
+  pointer-events: none;
+}
+
+.ink.grid { stroke: #333; }
+.ink.x { stroke: #2b3a9c; }
+.ink.o { stroke: #c0392b; }
+.ink.win { stroke: #111; opacity: 0.85; animation-duration: 0.6s; }
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
