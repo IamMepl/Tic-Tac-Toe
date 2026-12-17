@@ -111,6 +111,63 @@ function say(lines, mood = 'neutral') {
   setMood(mood);
 }
 
+// ---------- Score (tally marks: four lines, the fifth strikes through) ----------
+const SCORE_KEY = 'ticTacToeScore';
+const TALLY_IDS = { win: 'scoreWin', draw: 'scoreDraw', lose: 'scoreLose' };
+let score = loadScore();
+
+function loadScore() {
+  const result = { win: 0, draw: 0, lose: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SCORE_KEY));
+    Object.keys(result).forEach((key) => {
+      if (Number.isInteger(saved?.[key]) && saved[key] > 0) result[key] = saved[key];
+    });
+  } catch (error) { /* storage unavailable or damaged: start from zero */ }
+  return result;
+}
+
+function saveScore() {
+  try {
+    localStorage.setItem(SCORE_KEY, JSON.stringify(score));
+  } catch (error) { /* keep the score for this visit only */ }
+}
+
+function drawTally(key, animateLast = false) {
+  const container = $(TALLY_IDS[key]);
+  const count = score[key];
+  container.innerHTML = '';
+  container.setAttribute('aria-label', String(count));
+
+  for (let start = 0; start < count; start += 5) {
+    const group = svgEl('svg', { viewBox: '0 0 40 32', width: 40, height: 32 });
+    for (let i = 0; i < Math.min(5, count - start); i++) {
+      const n = start + i;
+      const lean = ((n * 7) % 5) - 2;    // fixed wobble, so old strokes don't move
+      const d = i < 4
+        ? `M ${8 + i * 8 + lean * 0.5} 5 Q ${8 + i * 8 - lean} 16 ${8 + i * 8} 27`
+        : 'M 2 7 Q 19 14 38 25';         // the fifth: top to bottom, across the four
+      const stroke = inkPath(d, 'tally-line', 2.6);
+      if (!animateLast || n !== count - 1) stroke.classList.add('done');
+      group.appendChild(stroke);
+    }
+    container.appendChild(group);
+  }
+}
+
+function addScore(key) {
+  score[key]++;
+  saveScore();
+  drawTally(key, true);
+}
+
+$('resetScore').addEventListener('click', () => {
+  score = { win: 0, draw: 0, lose: 0 };
+  saveScore();
+  Object.keys(TALLY_IDS).forEach((key) => drawTally(key));
+  sounds.click();
+});
+
 // ---------- Navigation ----------
 $('startButton').addEventListener('click', startGame);
 $('rematchButton').addEventListener('click', startGame);
@@ -329,6 +386,7 @@ function placeMark(row, col, mark, timedOut = false) {
 
 function endGame(message, sound, lines, mood) {
   turnInfo.innerText = message;
+  addScore(sound);
   sounds[sound]();
   say(lines, mood);
   backHomeButton.classList.add('hidden');
@@ -429,13 +487,8 @@ function chooseMove(level) {
     });
   }
 
-  // Hard: heuristic on larger boards
-  const mid = (boardSize - 1) / 2;
-  return findWinningMove('O')
-    || findWinningMove('X')
-    || bestByScore(empty, ([r, c]) =>
-      scoreCell(r, c, 'O') + scoreCell(r, c, 'X') * 0.9
-      - (Math.abs(r - mid) + Math.abs(c - mid)) * 0.1);
+  // Hard: look several moves ahead on larger boards
+  return searchMove();
 }
 
 function bestByScore(moves, scoreOf) {
@@ -471,6 +524,120 @@ function minimax(mark, depth) {
   return best;
 }
 
+// ---------- Smarter AI for big boards (alpha-beta search) ----------
+const THINK_TIME = 700;      // ms
+const WIN_SCORE = 1e9;
+const OUT_OF_TIME = Symbol('out of time');
+let deadline = 0;
+
+const other = (mark) => (mark === 'O' ? 'X' : 'O');
+
+// Value of the whole board for `mark`: every window that only one side occupies
+function evaluate(mark) {
+  let total = 0;
+  for (let r = 0; r < boardSize; r++) {
+    for (let c = 0; c < boardSize; c++) {
+      for (const [dr, dc] of DIRECTIONS) {
+        const endR = r + dr * (winLength - 1);
+        const endC = c + dc * (winLength - 1);
+        if (endR >= boardSize || endC < 0 || endC >= boardSize) continue;
+        let own = 0;
+        let enemy = 0;
+        for (let k = 0; k < winLength; k++) {
+          const value = board[r + dr * k][c + dc * k];
+          if (value === mark) own++;
+          else if (value !== '') enemy++;
+        }
+        if (own && !enemy) total += 12 ** own;
+        else if (enemy && !own) total -= 12 ** enemy;
+      }
+    }
+  }
+  return total;
+}
+
+function isNearMark(r, c) {
+  for (let dr = -2; dr <= 2; dr++) {
+    for (let dc = -2; dc <= 2; dc++) {
+      if (board[r + dr]?.[c + dc]) return true;
+    }
+  }
+  return false;
+}
+
+// The most promising cells first, so the search can skip the rest sooner
+function candidateMoves(mark) {
+  const empty = emptyCells();
+  const near = empty.filter(([r, c]) => isNearMark(r, c));
+  return (near.length ? near : empty)
+    .map(([r, c]) => ({
+      cell: [r, c],
+      value: scoreCell(r, c, mark) + scoreCell(r, c, other(mark)) * 0.9
+        - (Math.abs(r - (boardSize - 1) / 2) + Math.abs(c - (boardSize - 1) / 2)) * 0.1
+    }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 12)
+    .map((item) => item.cell);
+}
+
+function tryMove([r, c], mark, depth, alpha, beta, ply) {
+  board[r][c] = mark;
+  try {
+    return -search(other(mark), depth, -beta, -alpha, ply + 1);
+  } finally {
+    board[r][c] = '';
+  }
+}
+
+function search(mark, depth, alpha, beta, ply) {
+  if (performance.now() > deadline) throw OUT_OF_TIME;
+  if (findWinningMove(mark)) return WIN_SCORE - ply;
+
+  const threats = emptyCells().filter(([r, c]) => wouldWin(r, c, other(mark)));
+  if (emptyCells().length === 0) return 0;
+  if (threats.length === 0 && depth <= 0) return evaluate(mark);
+
+  // A forced block doesn't use up depth, so chains of threats are followed to the end
+  const moves = threats.length ? threats : candidateMoves(mark);
+  const nextDepth = threats.length === 1 ? depth : depth - 1;
+
+  for (const move of moves) {
+    alpha = Math.max(alpha, tryMove(move, mark, nextDepth, alpha, beta, ply));
+    if (alpha >= beta) break;
+  }
+  return alpha;
+}
+
+function searchMove() {
+  const forced = findWinningMove('O') || findWinningMove('X');
+  if (forced) return forced;
+
+  let moves = candidateMoves('O');
+  let best = moves[0];
+  deadline = performance.now() + THINK_TIME;
+
+  // Search one level deeper each round until time runs out
+  try {
+    for (let depth = 1; depth <= 10; depth++) {
+      let alpha = -Infinity;
+      let roundBest = moves[0];
+      for (const move of moves) {
+        const value = tryMove(move, 'O', depth - 1, alpha, Infinity, 0);
+        if (value > alpha) {
+          alpha = value;
+          roundBest = move;
+        }
+      }
+      best = roundBest;
+      moves = [best, ...moves.filter((move) => move !== best)];
+      if (Math.abs(alpha) > WIN_SCORE / 2) break;    // result already decided
+    }
+  } catch (error) {
+    if (error !== OUT_OF_TIME) throw error;
+  }
+  return best;
+}
+
 // Scores the chances of making a line through cell (r, c)
 function scoreCell(r, c, mark) {
   let total = 0;
@@ -492,4 +659,4 @@ function scoreCell(r, c, mark) {
 
 setMood('neutral');
 updateRuleText();
-    
+Object.keys(TALLY_IDS).forEach((key) => drawTally(key));
