@@ -197,3 +197,95 @@ button.small {
     stroke-dashoffset: 0;
   }
 }
+
+/* ---------- Polesan: buku catatan & goresan tangan ---------- */
+:root {
+  --ink: #222;
+  --blue: #2b3a9c;
+  --red: #c0392b;
+  --wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+body {
+  min-height: 100vh;
+  background-image:
+    linear-gradient(rgba(43, 58, 156, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(43, 58, 156, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+h1 {
+  margin: 0 0 20px;
+  font-size: clamp(32px, 9vw, 48px);
+  transform: rotate(-2deg);
+}
+.ink-x { color: var(--blue); }
+.ink-o { color: var(--red); }
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 340px);
+  padding: 16px 24px 24px;
+  background: #fffdf8;
+  border: 2px solid var(--ink);
+  border-radius: var(--wobble);
+  box-shadow: 5px 6px 0 rgba(34, 34, 34, 0.15);
+}
+
+button,
+select {
+  color: var(--ink);
+  border-radius: var(--wobble);
+}
+select { width: 100%; padding: 8px 14px; cursor: pointer; }
+
+button {
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+button:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+
+#startButton {
+  background: var(--blue);
+  color: #fff;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+button:focus-visible,
+select:focus-visible { outline: 3px dashed var(--blue); outline-offset: 3px; }
+
+#bubble { box-shadow: 3px 3px 0 rgba(34, 34, 34, 0.15); }
+#bubble::before { box-shadow: none; }
+
+#turnInfo { transform: rotate(-1deg); }
+
+#timer { color: var(--ink); }
+#timerBarContainer {
+  height: 14px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: var(--wobble);
+}
+#timerBar { background: repeating-linear-gradient(-45deg, #4caf50 0 6px, #66bb6a 6px 12px); }
+.urgent #timer { color: var(--red); font-weight: bold; }
+.urgent #timerBar { background: var(--red); }
+
+#board {
+  padding: 8px;
+  background: #fffdf8;
+  border: 2px solid var(--ink);
+  border-radius: 18px 6px 20px 8px;
+  box-shadow: 5px 6px 0 rgba(34, 34, 34, 0.15);
+}
+.hit:focus { outline: none; }
+.hit:focus-visible { fill: rgba(43, 58, 156, 0.14); }
+.hit.filled { cursor: default; }
+.hit.filled:hover { fill: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  #character, #bubble { animation: none; }
+  button { transition: none; }
+}
