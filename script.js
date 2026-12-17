@@ -203,7 +203,16 @@ function buildBoard() {
   for (let row = 0; row < boardSize; row++) {
     for (let col = 0; col < boardSize; col++) {
       const hit = svgEl('rect', { x: col * 100, y: row * 100, width: 100, height: 100, class: 'hit' });
+      hit.id = `cell-${row}-${col}`;
+      hit.setAttribute('tabindex', '0');
+      hit.setAttribute('role', 'button');
+      hit.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}, empty`);
       hit.addEventListener('click', () => playerMove(row, col));
+      hit.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        playerMove(row, col);
+      });
       boardSvg.appendChild(hit);
     }
   }
@@ -261,8 +270,11 @@ function beginComputerTurn() {
   timeLeft = TURN_TIME;
   updateTimerUI();
   turnInfo.innerText = "Computer's Turn...";
-  setMood('thinking');
-  pending = setTimeout(computerMove, 800);
+  // tunggu sebentar supaya ekspresi reaksi sempat terlihat
+  pending = setTimeout(() => {
+    setMood('thinking');
+    pending = setTimeout(computerMove, 600);
+  }, 700);
 }
 
 function playerMove(row, col) {
@@ -282,6 +294,9 @@ function placeMark(row, col, mark, timedOut = false) {
 
   board[row][col] = mark;
   drawMark(row, col, mark);
+  const cell = $(`cell-${row}-${col}`);
+  cell.classList.add('filled');
+  cell.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}, ${mark}`);
   sounds[mark]();
   setMood('neutral');
 
@@ -342,6 +357,7 @@ function startTimer() {
 
 function updateTimerUI() {
   timerElement.innerText = `Time Left: ${timeLeft}s`;
+  $('game').classList.toggle('urgent', timeLeft <= 5);
   timerBar.style.width = `${(timeLeft / TURN_TIME) * 100}%`;
 }
 
@@ -475,3 +491,5 @@ function scoreCell(r, c, mark) {
 }
 
 setMood('neutral');
+updateRuleText();
+    
