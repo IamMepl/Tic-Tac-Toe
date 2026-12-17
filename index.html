@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!-- Tic Tac Toe - index.html - Version 2.0 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -64,9 +63,14 @@
     </div>
     <button id="resetScore" class="small" type="button">Reset Score</button>
 
-    <p id="matchInfo" class="hidden"></p>
+    <div id="matchInfo" class="hidden">
+      <div class="score"><span>You</span><div id="matchYou" class="tally" role="img"></div></div>
+      <div class="score"><b id="matchRound"></b><small id="matchGoal"></small></div>
+      <div class="score"><span>Bot</span><div id="matchBot" class="tally" role="img"></div></div>
+    </div>
 
     <div id="cpuRow">
+      <div id="botColumn">
       <svg id="character" viewBox="0 0 200 220" aria-hidden="true">
         <!-- body / cloak -->
         <path d="M60 146 Q100 134 140 146 L162 214 L38 214 Z" fill="#2e3a8c" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
@@ -82,8 +86,9 @@
         <!-- face (changes with mood) -->
         <g id="face" fill="#222" stroke="#222" stroke-width="2.5" stroke-linecap="round"></g>
       </svg>
-      <div id="bubble" class="hidden"></div>
       <div id="botCards" class="hidden" role="img"></div>
+      </div>
+      <div id="bubble" class="hidden"></div>
     </div>
 
     <h2 id="turnInfo">Your Turn</h2>
