@@ -35,68 +35,6 @@
       <option value="6">6 x 6</option>
       <option value="8">8 x 8</option>
     </select>
-function playWoodPegTick(progress = 0) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!soundOn || !AudioCtx) return;
-  audioContext = audioContext || new AudioCtx();
-  if (audioContext.state === 'suspended') audioContext.resume();
-
-  const now = audioContext.currentTime;
-  const clamped = Math.max(0, Math.min(1, progress));
-
-  // Resonansi pasak kayu hangat yang naik pelan mendekati kartu pemenang
-  const osc = audioContext.createOscillator();
-  const gain = audioContext.createGain();
-  const baseFreq = 390 + clamped * 230;
-
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(baseFreq, now);
-  osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.055);
-
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.13, now + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-
-  osc.connect(gain).connect(audioContext.destination);
-  osc.start(now);
-  osc.stop(now + 0.065);
-
-  // Ketukan kayu pendek lewat bandpass filter
-  const length = Math.max(1, Math.floor(audioContext.sampleRate * 0.022));
-  const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.3));
-  }
-
-  const noise = audioContext.createBufferSource();
-  noise.buffer = buffer;
-
-  const filter = audioContext.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(1150 + clamped * 450, now);
-  filter.Q.setValueAtTime(2.8, now);
-
-  const noiseGain = audioContext.createGain();
-  noiseGain.gain.setValueAtTime(0.085, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
-
-  noise.connect(filter).connect(noiseGain).connect(audioContext.destination);
-  noise.start(now);
-  noise.stop(now + 0.025);
-}
-
-
-const sounds = {
-  click: playSoftWoodClick,
-  reelTick: (progress) => playWoodPegTick(progress),
-  X: () => playTone(660),
-  O: () => playTone(330),
-  tick: () => playTone(900, 0.05, 0, 'square'),
-  win: () => [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.2, i * 0.12)),
-  lose: () => [392, 330, 262].forEach((f, i) => playTone(f, 0.25, i * 0.18, 'triangle')),
-  draw: () => [440, 440].forEach((f, i) => playTone(f, 0.18, i * 0.22, 'triangle'))
-};
 
     <label for="firstPlayer">Who Plays First?</label>
     <select id="firstPlayer">
