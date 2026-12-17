@@ -6,6 +6,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const $ = (id) => document.getElementById(id);
 
+const lobbyScreen = $('lobby');
 const homeScreen = $('home');
 const gameScreen = $('game');
 const boardSvg = $('board');
@@ -76,6 +77,11 @@ const MOODS = {
   sad: `<circle cx="84" cy="109" r="3"/><circle cx="116" cy="109" r="3"/>
     <path fill="none" d="M77 98 L91 102"/><path fill="none" d="M123 98 L109 102"/>
     <path fill="none" d="M92 129 Q100 121 108 129"/>`,
+  angry: `<path fill="none" d="M76 98 L92 106"/><path fill="none" d="M124 98 L108 106"/>
+    <circle cx="84" cy="111" r="3"/><circle cx="116" cy="111" r="3"/>
+    <path fill="none" d="M90 129 L95 124 L100 129 L105 124 L110 129"/>`,
+  proud: `<path fill="none" d="M77 106 Q84 100 91 106"/><path fill="none" d="M109 106 Q116 100 123 106"/>
+    <path fill="#fff" d="M86 119 Q100 138 114 119 Z"/>`,
   surprised: `<circle cx="84" cy="108" r="5"/><circle cx="116" cy="108" r="5"/>
     <ellipse cx="100" cy="127" rx="4" ry="5" fill="none"/>`,
   thinking: `<circle cx="87" cy="104" r="3"/><circle cx="119" cy="104" r="3"/>
@@ -164,13 +170,17 @@ function addScore(key) {
 $('resetScore').addEventListener('click', () => {
   score = { win: 0, draw: 0, lose: 0 };
   saveScore();
+  resetStreak();
   Object.keys(TALLY_IDS).forEach((key) => drawTally(key));
   sounds.click();
 });
 
 // ---------- Navigation ----------
-$('startButton').addEventListener('click', startGame);
-$('rematchButton').addEventListener('click', startGame);
+$('startButton').addEventListener('click', () => { newMatch(); startGame(); });
+$('rematchButton').addEventListener('click', () => {
+  if (!isSuper() || match.over) newMatch();
+  startGame();
+});
 backHomeButton.addEventListener('click', goHome);
 $('homeButton').addEventListener('click', goHome);
 boardSizeSelect.addEventListener('change', updateRuleText);
@@ -193,11 +203,11 @@ function goHome() {
   stopTimers();
   playerTurn = false;
   sounds.click();
-  showScreen(homeScreen);
+  showScreen(lobbyScreen);
 }
 
 function showScreen(screen) {
-  [homeScreen, gameScreen].forEach(s => s.classList.add('hidden'));
+  [lobbyScreen, homeScreen, gameScreen].forEach(s => s.classList.add('hidden'));
   screen.classList.remove('hidden');
 }
 
@@ -205,7 +215,8 @@ function showScreen(screen) {
 function startGame() {
   stopTimers();
   sounds.click();
-  boardSize = Number(boardSizeSelect.value);
+  boardSize = currentSize();
+  resetRound();
   winLength = WIN_LENGTHS[boardSize];
   board = Array.from({ length: boardSize }, () => Array(boardSize).fill(''));
   endButtons.classList.add('hidden');
@@ -216,10 +227,10 @@ function startGame() {
   showScreen(gameScreen);
 
   if (firstPlayerSelect.value === 'player') {
-    say(LINES.startPlayer);
+    sayStreak(LINES.startPlayer);
     beginPlayerTurn();
   } else {
-    say(LINES.startComputer, 'smug');
+    sayStreak(LINES.startComputer, 'smug');
     beginComputerTurn();
   }
 }
@@ -282,10 +293,12 @@ function drawMark(row, col, mark) {
   const m = 26 + jitter(3);
   const width = 4.5 * unit;
 
+  const group = svgEl('g', { id: `mark-${row}-${col}` });
+
   if (mark === 'X') {
-    boardSvg.appendChild(inkPath(
+    group.appendChild(inkPath(
       `M ${cx - m + jitter()} ${cy - m + jitter()} L ${cx + m + jitter()} ${cy + m + jitter()}`, 'x', width));
-    boardSvg.appendChild(inkPath(
+    group.appendChild(inkPath(
       `M ${cx + m + jitter()} ${cy - m + jitter()} L ${cx - m + jitter()} ${cy + m + jitter()}`, 'x', width, 0.15));
   } else {
     const start = Math.random() * Math.PI * 2;
@@ -297,8 +310,9 @@ function drawMark(row, col, mark) {
       const radius = m + 2 * Math.sin(i / 4) + jitter(0.8);
       points.push(`${(cx + Math.cos(angle) * radius).toFixed(1)} ${(cy + Math.sin(angle) * radius).toFixed(1)}`);
     }
-    boardSvg.appendChild(inkPath(`M ${points.join(' L ')}`, 'o', width));
+    group.appendChild(inkPath(`M ${points.join(' L ')}`, 'o', width));
   }
+  boardSvg.appendChild(group);
 }
 
 function drawWinLine(cells) {
@@ -318,6 +332,8 @@ function drawWinLine(cells) {
 function beginPlayerTurn() {
   playerTurn = true;
   turnInfo.innerText = 'Your Turn';
+  cardUsed = false;
+  renderCards();
   startTimer();
 }
 
@@ -328,6 +344,8 @@ function beginComputerTurn() {
   updateTimerUI();
   turnInfo.innerText = "Computer's Turn...";
   // tunggu sebentar supaya ekspresi reaksi sempat terlihat
+  cardUsed = false;
+  renderCards();
   pending = setTimeout(() => {
     setMood('thinking');
     pending = setTimeout(computerMove, 600);
@@ -335,12 +353,14 @@ function beginComputerTurn() {
 }
 
 function playerMove(row, col) {
-  if (!playerTurn || board[row][col] !== '') return;
+  if (!playerTurn || useCardOnCell(row, col) || board[row][col] !== '') return;
   placeMark(row, col, 'X');
 }
 
 function computerMove() {
-  const [row, col] = chooseMove(difficultySelect.value);
+  const level = difficultySelect.value;
+  if (!extraMoves && computerCard(level)) return;
+  const [row, col] = chooseMove(level);
   placeMark(row, col, 'O');
 }
 
@@ -355,16 +375,11 @@ function placeMark(row, col, mark, timedOut = false) {
   cell.classList.add('filled');
   cell.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}, ${mark}`);
   sounds[mark]();
-  setMood('neutral');
+  setMood(restingMood());
 
   const line = findWin(row, col, mark);
   if (line) {
-    drawWinLine(line);
-    if (mark === 'X') {
-      endGame('You Win! 🎉', 'win', LINES.playerWin, 'sad');
-    } else {
-      endGame('Computer Wins!', 'lose', LINES.computerWin, 'happy');
-    }
+    winRound(mark, line);
     return;
   }
   if (emptyCells().length === 0) {
@@ -372,23 +387,48 @@ function placeMark(row, col, mark, timedOut = false) {
     return;
   }
 
+  // Double card: the same side places one more mark
+  if (extraMoves > 0 && !timedOut) {
+    extraMoves--;
+    if (mark === 'X') {
+      playerTurn = true;
+      turnInfo.innerText = 'Your Turn: one more mark';
+      renderCards();
+      resumeTimer();
+    } else {
+      pending = setTimeout(computerMove, 700);
+    }
+    return;
+  }
+  extraMoves = 0;
+  targeting = null;
+
   if (mark === 'X') {
     if (timedOut) say(LINES.timeout, 'smug');
     else if (blockedThreat) say(LINES.blocked, 'surprised');
     else if (findWinningMove('X')) say(LINES.playerThreat, 'surprised');
-    beginComputerTurn();
-  } else {
-    if (findWinningMove('O') && Math.random() < 0.7) say(LINES.threat, 'smug');
-    else if (Math.random() < 0.3) say(LINES.chatter);
-    beginPlayerTurn();
-  }
+  } else if (findWinningMove('O') && Math.random() < 0.7) say(LINES.threat, 'smug');
+  else if (Math.random() < 0.3) say(LINES.chatter, restingMood());
+  afterTurn(mark);
+}
+
+function winRound(mark, line) {
+  drawWinLine(line);
+  if (mark === 'X') endGame('You Win! 🎉', 'win', LINES.playerWin, 'sad');
+  else endGame('Computer Wins!', 'lose', LINES.computerWin, 'happy');
 }
 
 function endGame(message, sound, lines, mood) {
   turnInfo.innerText = message;
+  playerTurn = false;
+  stopTimers();
+  extraMoves = 0;
+  targeting = null;
   addScore(sound);
+  updateStreak(sound);
   sounds[sound]();
-  say(lines, mood);
+  sayStreak(lines, mood);
+  finishRound(sound);
   backHomeButton.classList.add('hidden');
   endButtons.classList.remove('hidden');
 }
@@ -398,7 +438,11 @@ function startTimer() {
   clearInterval(timer);
   timeLeft = TURN_TIME;
   updateTimerUI();
+  resumeTimer();
+}
 
+function resumeTimer() {
+  clearInterval(timer);
   timer = setInterval(() => {
     timeLeft--;
     updateTimerUI();
@@ -546,6 +590,7 @@ function evaluate(mark) {
         for (let k = 0; k < winLength; k++) {
           const value = board[r + dr * k][c + dc * k];
           if (value === mark) own++;
+          else if (value === '#') { own = 0; enemy = 0; break; }
           else if (value !== '') enemy++;
         }
         if (own && !enemy) total += 12 ** own;
