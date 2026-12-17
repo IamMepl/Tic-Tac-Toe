@@ -303,6 +303,7 @@ function stopTimers() {
 function goHome() {
   stopTimers();
   playerTurn = false;
+  $('banner').classList.add('hidden');
   sounds.click();
   showScreen(lobbyScreen);
 }
@@ -549,7 +550,7 @@ function endGame(message, sound, lines, mood) {
   sayStreak(lines, mood);
   finishRound(sound);
   backHomeButton.classList.add('hidden');
-  endButtons.classList.remove('hidden');
+  if (!isSuper()) endButtons.classList.remove('hidden');   // Ultimate shows them via finishRound
 }
 
 // ---------- Timer ----------
