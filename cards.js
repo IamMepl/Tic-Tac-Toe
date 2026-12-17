@@ -35,6 +35,7 @@ function resetRound() {
   targeting = null;
   extraMoves = 0;
   $('gacha').classList.add('hidden');
+  $('rps').classList.add('hidden');
 }
 
 function currentSize() {
@@ -51,7 +52,31 @@ function finishRound(result) {
   // after the last round, a tie goes to extra rounds
   match.over = (match.round >= ROUNDS && X !== O) || Math.max(X, O) > ROUNDS / 2;
   if (match.over) turnInfo.innerText = X > O ? 'You Win the Match! 🏆' : 'Computer Wins the Match!';
+  commentOnMatch(result);
   renderCards();
+
+  // give the player a moment to read before the button shows up
+  endButtons.classList.add('hidden');
+  pending = setTimeout(() => endButtons.classList.remove('hidden'), 1500);
+}
+
+const MATCH_LINES = {
+  botWins: ['The match is mine. {s}.', 'I take the match, {s}. Good game.'],
+  playerWins: ['You take the match, {s}. Well played.', '{s}... the match is yours. Rematch?'],
+  botAhead: ['I lead {s}.', '{s} to me. Catch up if you can.'],
+  playerAhead: ['You lead {s}. Not for long.', '{s} to you. I am not done.'],
+  level: ['{s}. Still anyone\'s match.', 'We are level at {s}.']
+};
+
+function commentOnMatch(result) {
+  const { X, O } = match.wins;
+  let key = X === O ? 'level' : X > O ? 'playerAhead' : 'botAhead';
+  if (match.over) key = X > O ? 'playerWins' : 'botWins';
+  // a winning streak keeps its own line between rounds
+  else if (result !== 'draw' && streakReaction()) return;
+  const moods = { botWins: 'happy', playerWins: 'sad', botAhead: 'smug', playerAhead: 'sad', level: 'neutral' };
+  const score = `${Math.max(X, O)}-${Math.min(X, O)}`;
+  say(randomItem(MATCH_LINES[key]).replace('{s}', score), streakReaction()?.mood ?? moods[key]);
 }
 
 // ----- Display -----
@@ -239,6 +264,7 @@ function computerCard(level) {
   if (!pick) return false;
 
   hands.O.splice(hands.O.indexOf(pick.card), 1);
+  cardUsed = true;
   say(`I use ${CARDS[pick.card].icon} ${CARDS[pick.card].name}!`, 'smug');
   if (pick.card === 'double') { extraMoves = 1; renderCards(); return false; }
   const ended = applyCard(pick.card, ...pick.cell, 'O');
@@ -335,6 +361,77 @@ function spinReel(winner, done) {
   requestAnimationFrame(frame);
 }
 
+// ----- Rock paper scissors: the winner moves first -----
+const HANDS = {
+  rock: { icon: '✊', beats: 'scissors' },
+  paper: { icon: '✋', beats: 'rock' },
+  scissors: { icon: '✌️', beats: 'paper' }
+};
+const rpsButtons = () => [...$('rpsChoices').querySelectorAll('button')];
+
+function playRps() {
+  playerTurn = false;
+  turnInfo.innerText = 'Rock, paper, scissors!';
+  renderCards();
+  askHand('Pick your hand');
+  $('rps').classList.remove('hidden');
+  rpsButtons()[0].focus();
+}
+
+function askHand(message) {
+  $('rpsYou').innerText = $('rpsBot').innerText = HANDS.rock.icon;
+  $('rpsResult').innerText = message;
+  rpsButtons().forEach((button) => { button.disabled = false; });
+}
+
+function throwHand(mine) {
+  rpsButtons().forEach((button) => { button.disabled = true; });
+  const theirs = randomItem(Object.keys(HANDS));    // picked without looking at yours
+  $('rpsYou').innerText = $('rpsBot').innerText = HANDS.rock.icon;
+  let count = 3;
+
+  (function countdown() {
+    if (count > 0) {
+      $('rpsResult').innerText = `${count--}...`;
+      $('rpsHands').classList.remove('shake');
+      void $('rpsHands').offsetWidth;             // restart the shake
+      $('rpsHands').classList.add('shake');
+      sounds.tick();
+      pending = setTimeout(countdown, 450);
+      return;
+    }
+    $('rpsHands').classList.remove('shake');
+    $('rpsYou').innerText = HANDS[mine].icon;
+    $('rpsBot').innerText = HANDS[theirs].icon;
+    playTone(520, 0.15, 0, 'triangle');          // pop
+    pending = setTimeout(() => settleRps(mine, theirs), 500);
+  })();
+}
+
+function settleRps(mine, theirs) {
+  if (mine === theirs) {
+    $('rpsResult').innerText = 'Tie! Again...';
+    sounds.draw();
+    pending = setTimeout(() => askHand('Pick your hand'), 1200);
+    return;
+  }
+  const playerWins = HANDS[mine].beats === theirs;
+  $('rpsResult').innerText = playerWins ? 'You go first!' : 'Bot goes first!';
+  sounds[playerWins ? 'win' : 'lose']();
+  pending = setTimeout(() => {
+    $('rps').classList.add('hidden');
+    if (playerWins) {
+      say(['Fine, you start.', 'Lucky hand. Go ahead.'], 'sad');
+      beginPlayerTurn();
+    } else {
+      say(['I go first.', 'My hand wins. My move.'], 'smug');
+      beginComputerTurn();
+    }
+  }, 1400);
+}
+
+rpsButtons().forEach((button) => button.addEventListener('click', () => throwHand(button.dataset.hand)));
+
 // ----- Streak reactions -----
 const STREAK_KEY = 'ticTacToeStreak';
 let streak = 0;   // above 0: computer is winning in a row, below 0: you are
@@ -379,8 +476,10 @@ function openSetup(mode) {
   gameMode = mode;
   const ultimate = mode === 'ultimate';
   $('modeTitle').innerText = ultimate ? 'Ultimate' : 'Classic';
-  boardSizeSelect.classList.toggle('hidden', ultimate);
-  document.querySelector('label[for="boardSize"]').classList.toggle('hidden', ultimate);
+  [boardSizeSelect, firstPlayerSelect].forEach((select) => {
+    select.classList.toggle('hidden', ultimate);
+    document.querySelector(`label[for="${select.id}"]`).classList.toggle('hidden', ultimate);
+  });
   if (ultimate) ruleText.innerText = '3 rounds, random boards. A card every 3 turns.';
   else updateRuleText();
   sounds.click();
