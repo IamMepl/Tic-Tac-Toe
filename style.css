@@ -289,3 +289,21 @@ select:focus-visible { outline: 3px dashed var(--blue); outline-offset: 3px; }
   #character, #bubble { animation: none; }
   button { transition: none; }
 }
+
+/* ---------- Papan skor ---------- */
+#scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(92vw, 480px);
+  padding: 6px 0;
+  background: #fffdf8;
+  border: 2px solid var(--ink);
+  border-radius: var(--wobble);
+}
+.score + .score { border-left: 2px dashed #bbb; }
+.tally { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 32px; padding: 0 4px; }
+.ink.tally-line { stroke: var(--ink); }
+.ink.done { stroke-dashoffset: 0; animation: none; }
+#scoreWin .ink { stroke: var(--blue); }
+#scoreLose .ink { stroke: var(--red); }
+#resetScore { margin: 8px 0 0; }
