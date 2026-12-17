@@ -36,6 +36,7 @@ function resetRound() {
   extraMoves = 0;
   $('gacha').classList.add('hidden');
   $('rps').classList.add('hidden');
+  $('banner').classList.add('hidden');
 }
 
 function currentSize() {
@@ -57,7 +58,7 @@ function finishRound(result) {
 
   // give the player a moment to read before the button shows up
   endButtons.classList.add('hidden');
-  pending = setTimeout(() => endButtons.classList.remove('hidden'), 1500);
+  pending = later(() => endButtons.classList.remove('hidden'), 1500);
 }
 
 const MATCH_LINES = {
@@ -280,9 +281,18 @@ function computerCard(level) {
   if (pick.card === 'double') { extraMoves = 1; renderCards(); return false; }
   if (!applyCard(pick.card, ...pick.cell, 'O')) {
     renderCards();
-    pending = setTimeout(() => afterTurn('O'), 1400);   // let the announcement be read
+    pending = later(() => afterTurn('O'), 1400);   // let the announcement be read
   }
   return true;
+}
+
+// Calls show(seconds left) every second, then done()
+function countDown(seconds, show, done) {
+  show(seconds);
+  pending = later(() => {
+    if (seconds > 1) countDown(seconds - 1, show, done);
+    else done();
+  }, 1000);
 }
 
 // ----- Gacha -----
@@ -295,9 +305,18 @@ function afterTurn(mark) {
   gachaDone = due;
   playerTurn = false;
   clearInterval(timer);            // no time pressure while choosing
-  computerDraw();
   renderCards();
-  showGacha(randomItem(Object.keys(CARDS)), () => { renderCards(); next(); });
+  // let the last mark land, announce, then fade the gacha in
+  pending = later(() => {
+    $('banner').classList.remove('hidden');
+    sounds.draw();
+    pending = later(() => {
+      $('banner').classList.add('hidden');
+      computerDraw();
+      renderCards();
+      showGacha(randomItem(Object.keys(CARDS)), () => { renderCards(); next(); });
+    }, 1100);
+  }, 600);
 }
 
 function computerDraw() {
@@ -312,23 +331,31 @@ function showGacha(name, done) {
   const actions = $('gachaActions');
   actions.innerHTML = '';
   $('gachaCard').classList.add('waiting');
+  let finished = false;
+  let autoPick = () => {};
+  $('gachaTimer').innerText = '';
   const add = (label, action) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.innerText = label;
-    button.addEventListener('click', () => {
+    const choose = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(pending);
       action();
       sounds.click();
       $('gacha').classList.add('hidden');
       done();
-    });
+    };
+    button.addEventListener('click', choose);
     actions.appendChild(button);
+    return choose;
   };
   if (hands.X.length < SLOTS) {
-    add('Take it', () => hands.X.push(name));
+    autoPick = add('Take it', () => hands.X.push(name));
   } else {
     hands.X.forEach((old, i) => add(`Replace ${CARDS[old].name}`, () => { hands.X[i] = name; }));
-    add('Skip', () => {});
+    autoPick = add('Skip', () => {});       // never throws away a card by itself
   }
   $('gacha').classList.remove('hidden');
   spinReel(name, () => {
@@ -336,6 +363,8 @@ function showGacha(name, done) {
     actions.classList.remove('waiting');
     sounds.win();
     actions.firstChild.focus();
+    const word = hands.X.length < SLOTS ? 'Taking it' : 'Skipping';
+    countDown(3, (n) => { $('gachaTimer').innerText = `${word} in ${n}...`; }, autoPick);
   });
   actions.classList.add('waiting');
 }
@@ -365,7 +394,7 @@ function spinReel(winner, done) {
     const index = Math.round(position / REEL_STEP);
     if (index !== lastIndex) {
       lastIndex = index;
-      sounds.tick();
+      sounds.reelTick(index / REEL_WINNER);
     }
     if (t < 1) requestAnimationFrame(frame);
     else done();
@@ -395,9 +424,13 @@ function askHand(message) {
   $('rpsYou').innerText = $('rpsBot').innerText = HANDS.rock.icon;
   $('rpsResult').innerText = message;
   rpsButtons().forEach((button) => { button.disabled = false; });
+  countDown(10, (n) => { $('rpsTimer').innerText = `${n}s to choose`; },
+    () => throwHand(randomItem(Object.keys(HANDS))));
 }
 
 function throwHand(mine) {
+  clearTimeout(pending);
+  $('rpsTimer').innerText = '';
   rpsButtons().forEach((button) => { button.disabled = true; });
   const theirs = randomItem(Object.keys(HANDS));    // picked without looking at yours
   $('rpsYou').innerText = $('rpsBot').innerText = HANDS.rock.icon;
@@ -410,14 +443,14 @@ function throwHand(mine) {
       void $('rpsHands').offsetWidth;             // restart the shake
       $('rpsHands').classList.add('shake');
       sounds.tick();
-      pending = setTimeout(countdown, 450);
+      pending = later(countdown, 450);
       return;
     }
     $('rpsHands').classList.remove('shake');
     $('rpsYou').innerText = HANDS[mine].icon;
     $('rpsBot').innerText = HANDS[theirs].icon;
-    playTone(520, 0.15, 0, 'triangle');          // pop
-    pending = setTimeout(() => settleRps(mine, theirs), 500);
+    playTone(440, 0.15);                         // pop
+    pending = later(() => settleRps(mine, theirs), 500);
   })();
 }
 
@@ -425,13 +458,13 @@ function settleRps(mine, theirs) {
   if (mine === theirs) {
     $('rpsResult').innerText = 'Tie! Again...';
     sounds.draw();
-    pending = setTimeout(() => askHand('Pick your hand'), 1200);
+    pending = later(() => askHand('Pick your hand'), 1200);
     return;
   }
   const playerWins = HANDS[mine].beats === theirs;
   $('rpsResult').innerText = playerWins ? 'You go first!' : 'Bot goes first!';
   sounds[playerWins ? 'win' : 'lose']();
-  pending = setTimeout(() => {
+  pending = later(() => {
     $('rps').classList.add('hidden');
     if (playerWins) {
       say(['Fine, you start.', 'Lucky hand. Go ahead.'], 'sad');
