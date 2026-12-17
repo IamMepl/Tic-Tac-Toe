@@ -3,10 +3,10 @@ const ROUNDS = 3;
 const GACHA_EVERY = 3;   // turns each player takes before drawing a card
 const SLOTS = 2;
 const CARDS = {
-  remove: { icon: '🧽', name: 'Erase', text: 'Remove one opponent mark.' },
+  remove: { icon: '🧽', name: 'Erase', text: 'Remove one opponent mark. Uses your turn.' },
   double: { icon: '✌️', name: 'Double', text: 'Place two marks this turn.' },
-  block:  { icon: '🚧', name: 'Block', text: 'Cross out an empty cell for this round.' },
-  steal:  { icon: '🪄', name: 'Steal', text: 'Turn an opponent mark into yours.' }
+  block:  { icon: '🚧', name: 'Block', text: 'Cross out an empty cell for this round. Uses your turn.' },
+  steal:  { icon: '🪄', name: 'Steal', text: 'Turn an opponent mark into yours. Uses your turn.' }
 };
 
 let gameMode = 'classic';
@@ -99,8 +99,13 @@ function renderCards() {
 
   const number = match.over ? match.round : match.round + 1;
   const label = number > ROUNDS ? 'Tie-breaker' : `Round ${number}/${ROUNDS}`;
-  $('matchInfo').innerHTML = `<b>${label} · You ${match.wins.X} – ${match.wins.O} Bot</b>`
-    + `<small>${winLength} in a row</small>`;
+  $('matchRound').innerText = label;
+  $('matchGoal').innerText = `${winLength} in a row`;
+  for (const [id, wins] of [['matchYou', match.wins.X], ['matchBot', match.wins.O]]) {
+    const box = $(id);
+    const before = Number(box.getAttribute('aria-label')) || 0;
+    if (before !== wins || !box.hasAttribute('aria-label')) tallyInto(box, wins, wins > before);
+  }
 
   $('botCards').innerHTML = hands.O.map(() => CARD_BACK).join('');
   $('botCards').setAttribute('aria-label', `Computer has ${hands.O.length} cards`);
@@ -203,14 +208,18 @@ function useCardOnCell(r, c) {
   hands.X.splice(targeting, 1);
   targeting = null;
   cardUsed = true;
-  turnInfo.innerText = 'Your Turn: now place your mark';
+  playerTurn = false;
+  clearInterval(timer);
   say(card === 'block' ? ['Blocking cells now?', 'Hmm, a wall.'] : ['Hey! That was mine.', 'Rude.'], 'surprised');
-  if (!applyCard(card, r, c, 'X')) renderCards();
+  if (!applyCard(card, r, c, 'X')) {
+    renderCards();
+    afterTurn('X');
+  }
   return true;
 }
 
 // ----- Computer's cards -----
-// Plays at most one card before the computer moves. Returns true if the round ended.
+// Plays at most one card. Returns true if that was the computer's whole turn.
 function computerCard(level) {
   if (!isSuper() || !hands.O.length || findWinningMove('O')) return false;
   const threats = () => emptyCells().filter(([r, c]) => wouldWin(r, c, 'X')).length;
@@ -241,17 +250,19 @@ function computerCard(level) {
     if (pick) break;
   }
 
-  // 2. a card that removes a threat the computer can't answer with one mark
+  // 2. two threats can't be stopped with one mark: use a card that stops them all
   if (!pick && threats() >= 2) {
+    if (hands.O.includes('double')) pick = { card: 'double' };
     for (const card of hands.O.filter((name) => name !== 'double')) {
+      if (pick) break;
       const value = card === 'block' ? '#' : card === 'steal' ? 'O' : '';
-      const cell = targetsFor(card, 'O').find((target) => trial(target, value, () => threats() < 2));
-      if (cell) { pick = { card, cell }; break; }
+      const cell = targetsFor(card, 'O').find((target) => trial(target, value, () => threats() === 0));
+      if (cell) pick = { card, cell };
     }
   }
 
-  // 3. otherwise, sometimes spend a card (always when both slots are full)
-  if (!pick && (hands.O.length === SLOTS || Math.random() < 0.25)) {
+  // 3. otherwise, only now and then, and never while you are about to win
+  if (!pick && threats() === 0 && Math.random() < (hands.O.length === SLOTS ? 0.25 : 0.1)) {
     const card = hands.O.find((name) => name !== 'double' && targetsFor(name, 'O').length);
     if (card) {
       const targets = targetsFor(card, 'O');
@@ -267,9 +278,11 @@ function computerCard(level) {
   cardUsed = true;
   say(`I use ${CARDS[pick.card].icon} ${CARDS[pick.card].name}!`, 'smug');
   if (pick.card === 'double') { extraMoves = 1; renderCards(); return false; }
-  const ended = applyCard(pick.card, ...pick.cell, 'O');
-  if (!ended) renderCards();
-  return ended;
+  if (!applyCard(pick.card, ...pick.cell, 'O')) {
+    renderCards();
+    pending = setTimeout(() => afterTurn('O'), 1400);   // let the announcement be read
+  }
+  return true;
 }
 
 // ----- Gacha -----
