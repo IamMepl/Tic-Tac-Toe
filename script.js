@@ -1,6 +1,7 @@
 // Marks in a row needed to win, by board size
 const WIN_LENGTHS = { 3: 3, 4: 4, 6: 4, 8: 5 };
 const TURN_TIME = 20;   // seconds
+const REACTION_TIME = 900;   // ms a reaction stays before the computer starts thinking
 const DIRECTIONS = [[0, 1], [1, 0], [1, 1], [1, -1]];
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -106,7 +107,22 @@ function setMood(mood) {
   face.innerHTML = MOODS[mood] || MOODS.neutral;
 }
 
+function showThinking() {
+  bubble.innerHTML = '<i></i><i></i><i></i>';
+  bubble.classList.add('dots');
+  bubble.classList.remove('hidden');
+  setMood('thinking');
+}
+
+// remove the dots once the computer has moved
+function hideThinking() {
+  if (!bubble.classList.contains('dots')) return;
+  bubble.classList.remove('dots');
+  bubble.classList.add('hidden');
+}
+
 function say(lines, mood = 'neutral') {
+  bubble.classList.remove('dots');
   const text = Array.isArray(lines) ? randomItem(lines) : lines;
   bubble.innerText = text;
   bubble.classList.remove('hidden');
@@ -140,8 +156,10 @@ function saveScore() {
 }
 
 function drawTally(key, animateLast = false) {
-  const container = $(TALLY_IDS[key]);
-  const count = score[key];
+  tallyInto($(TALLY_IDS[key]), score[key], animateLast);
+}
+
+function tallyInto(container, count, animateLast) {
   container.innerHTML = '';
   container.setAttribute('aria-label', String(count));
 
@@ -351,10 +369,12 @@ function beginComputerTurn() {
   // tunggu sebentar supaya ekspresi reaksi sempat terlihat
   cardUsed = false;
   renderCards();
+  // random thinking time, longest when you are one move from winning
+  const total = findWinningMove('X') ? 3000 : 1500 + Math.random() * 1500;
   pending = setTimeout(() => {
-    setMood('thinking');
-    pending = setTimeout(computerMove, 600);
-  }, 700);
+    showThinking();
+    pending = setTimeout(computerMove, total - REACTION_TIME);
+  }, REACTION_TIME);
 }
 
 function playerMove(row, col) {
@@ -365,7 +385,7 @@ function playerMove(row, col) {
 function computerMove() {
   const level = difficultySelect.value;
   if (isSuper() && !cardUsed) {
-    if (computerCard(level)) return;           // the card ended the round
+    if (computerCard(level)) return;           // the card was the whole turn
     if (cardUsed) {                            // let the announcement be read first
       pending = setTimeout(computerMove, 1400);
       return;
@@ -382,6 +402,7 @@ function placeMark(row, col, mark, timedOut = false) {
 
   board[row][col] = mark;
   if (mark === 'X' && LINES.hurry.includes(bubble.innerText)) bubble.classList.add('hidden');
+  hideThinking();
   drawMark(row, col, mark);
   const cell = $(`cell-${row}-${col}`);
   cell.classList.add('filled');
@@ -408,7 +429,8 @@ function placeMark(row, col, mark, timedOut = false) {
       renderCards();
       resumeTimer();
     } else {
-      pending = setTimeout(computerMove, 700);
+      showThinking();
+      pending = setTimeout(computerMove, 1000);
     }
     return;
   }
