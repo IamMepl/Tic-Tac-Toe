@@ -1,0 +1,392 @@
+// ---------- SuperCard mode, cards and streak reactions ----------
+const ROUNDS = 3;
+const GACHA_EVERY = 3;   // turns each player takes before drawing a card
+const SLOTS = 2;
+const CARDS = {
+  remove: { icon: '🧽', name: 'Erase', text: 'Remove one opponent mark.' },
+  double: { icon: '✌️', name: 'Double', text: 'Place two marks this turn.' },
+  block:  { icon: '🚧', name: 'Block', text: 'Cross out an empty cell for this round.' },
+  steal:  { icon: '🪄', name: 'Steal', text: 'Turn an opponent mark into yours.' }
+};
+
+let gameMode = 'classic';
+let match = null;              // null in Classic mode
+let hands = { X: [], O: [] };
+let turns = { X: 0, O: 0 };
+let gachaDone = 0;
+let cardUsed = false;          // one card per turn
+let targeting = null;          // index of the card waiting for a cell
+let extraMoves = 0;
+
+const isSuper = () => match !== null;
+
+// ----- Match -----
+function newMatch() {
+  if (gameMode !== 'ultimate') { match = null; return; }
+  const sizes = Object.keys(WIN_LENGTHS).map(Number).sort(() => Math.random() - 0.5);
+  match = { sizes: sizes.slice(0, ROUNDS), round: 0, wins: { X: 0, O: 0 }, over: false };
+  hands = { X: [], O: [] };    // cards carry over between rounds, not between matches
+}
+
+function resetRound() {
+  turns = { X: 0, O: 0 };
+  gachaDone = 0;
+  cardUsed = false;
+  targeting = null;
+  extraMoves = 0;
+  $('gacha').classList.add('hidden');
+}
+
+function currentSize() {
+  if (!isSuper()) return Number(boardSizeSelect.value);
+  return match.sizes[match.round] ?? randomItem(Object.keys(WIN_LENGTHS).map(Number));
+}
+
+function finishRound(result) {
+  if (!isSuper()) return;
+  if (result === 'win') match.wins.X++;
+  if (result === 'lose') match.wins.O++;
+  match.round++;
+  const { X, O } = match.wins;
+  // after the last round, a tie goes to extra rounds
+  match.over = (match.round >= ROUNDS && X !== O) || Math.max(X, O) > ROUNDS / 2;
+  if (match.over) turnInfo.innerText = X > O ? 'You Win the Match! 🏆' : 'Computer Wins the Match!';
+  renderCards();
+}
+
+// ----- Display -----
+const CARD_BACK = `<svg viewBox="0 0 30 42" width="28" height="39" aria-hidden="true">
+  <path d="M4 2 Q16 1 27 3 Q29 20 27 39 Q15 41 3 39 Q1 22 4 2 Z" fill="#2e3a8c" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M9 14 L21 28 M21 14 L9 28" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`;
+
+function showHint(name) {
+  $('cardHint').innerText = CARDS[name].text;
+  $('cardHint').classList.remove('hidden');
+}
+
+function renderCards() {
+  ['scoreboard', 'resetScore'].forEach((id) => $(id).classList.toggle('hidden', isSuper()));
+  ['matchInfo', 'hand', 'botCards'].forEach((id) => $(id).classList.toggle('hidden', !isSuper()));
+  if (!isSuper() || targeting === null && !extraMoves) $('cardHint').classList.add('hidden');
+  $('rematchButton').innerText = !isSuper() ? 'Rematch' : match.over ? 'New Match' : 'Next Round';
+  if (!isSuper()) return;
+
+  const number = match.over ? match.round : match.round + 1;
+  const label = number > ROUNDS ? 'Tie-breaker' : `Round ${number}/${ROUNDS}`;
+  $('matchInfo').innerHTML = `<b>${label} · You ${match.wins.X} – ${match.wins.O} Bot</b>`
+    + `<small>${winLength} in a row</small>`;
+
+  $('botCards').innerHTML = hands.O.map(() => CARD_BACK).join('');
+  $('botCards').setAttribute('aria-label', `Computer has ${hands.O.length} cards`);
+
+  const hand = $('hand');
+  hand.innerHTML = '';
+  for (let i = 0; i < SLOTS; i++) {
+    const card = CARDS[hands.X[i]];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'card';
+    if (card) {
+      button.innerHTML = `<b>${card.icon} ${card.name}</b>`;
+      button.title = card.text;
+      button.disabled = !playerTurn || cardUsed || !targetsFor(hands.X[i], 'X').length;
+      button.classList.toggle('selected', targeting === i);
+      button.addEventListener('click', () => chooseCard(i));
+    } else {
+      button.innerHTML = '<small>Empty</small>';
+      button.disabled = true;
+    }
+    hand.appendChild(button);
+  }
+
+  const targets = targeting === null ? [] : targetsFor(hands.X[targeting], 'X');
+  boardSvg.querySelectorAll('.hit').forEach((hit) => {
+    hit.classList.toggle('target', targets.some(([r, c]) => hit.id === `cell-${r}-${c}`));
+  });
+}
+
+// ----- Using cards -----
+function targetsFor(card, mark) {
+  const cells = [];
+  board.forEach((row, r) => row.forEach((value, c) => {
+    const wantsEmpty = card === 'block' || card === 'double';
+    if (wantsEmpty ? value === '' : value === other(mark)) cells.push([r, c]);
+  }));
+  // don't allow blocking the very last free cell, or doubling with only one left
+  if ((card === 'block' || card === 'double') && cells.length < 2) return [];
+  return cells;
+}
+
+function chooseCard(index) {
+  if (!playerTurn || cardUsed) return;
+  sounds.click();
+  const name = hands.X[index];
+  if (name === 'double') {
+    hands.X.splice(index, 1);
+    cardUsed = true;
+    extraMoves = 1;
+    targeting = null;
+    turnInfo.innerText = 'Your Turn: place 2 marks';
+    say(['Two moves? Really?', 'Hey, that is a lot.'], 'surprised');
+  } else {
+    targeting = targeting === index ? null : index;
+    turnInfo.innerText = targeting === null ? 'Your Turn' : 'Pick a cell (tap the card again to cancel)';
+  }
+  renderCards();
+  if (name === 'double' || targeting !== null) showHint(name);
+}
+
+function setCell(r, c, value) {
+  $(`mark-${r}-${c}`)?.remove();
+  const cell = $(`cell-${r}-${c}`);
+  board[r][c] = value;
+  cell.classList.toggle('filled', value !== '');
+  const name = value === '#' ? 'blocked' : value || 'empty';
+  cell.setAttribute('aria-label', `Row ${r + 1}, column ${c + 1}, ${name}`);
+  if (value === 'X' || value === 'O') drawMark(r, c, value);
+  if (value === '#') drawBlock(r, c);
+}
+
+function drawBlock(r, c) {
+  const x = c * 100;
+  const y = r * 100;
+  const group = svgEl('g', { id: `mark-${r}-${c}` });
+  const d = `M ${x + 18} ${y + 30} L ${x + 45} ${y + 20} L ${x + 25} ${y + 62} L ${x + 75} ${y + 25} `
+    + `L ${x + 35} ${y + 80} L ${x + 82} ${y + 45} L ${x + 62} ${y + 80} L ${x + 82} ${y + 72}`;
+  group.appendChild(inkPath(d, 'blocked', 4 * Number(boardSvg.dataset.unit)));
+  boardSvg.appendChild(group);
+}
+
+// Applies a card to a cell. Returns true if that ended the round.
+function applyCard(card, r, c, mark) {
+  setCell(r, c, card === 'block' ? '#' : card === 'steal' ? mark : '');
+  sounds.click();
+  if (card === 'steal') {
+    const line = findWin(r, c, mark);
+    if (line) { winRound(mark, line); return true; }
+  }
+  if (!emptyCells().length) { endGame('Draw!', 'draw', LINES.draw, 'happy'); return true; }
+  return false;
+}
+
+// Returns true if the click was used by a card
+function useCardOnCell(r, c) {
+  if (targeting === null) return false;
+  const card = hands.X[targeting];
+  if (!targetsFor(card, 'X').some(([tr, tc]) => tr === r && tc === c)) return true;
+  hands.X.splice(targeting, 1);
+  targeting = null;
+  cardUsed = true;
+  turnInfo.innerText = 'Your Turn: now place your mark';
+  say(card === 'block' ? ['Blocking cells now?', 'Hmm, a wall.'] : ['Hey! That was mine.', 'Rude.'], 'surprised');
+  if (!applyCard(card, r, c, 'X')) renderCards();
+  return true;
+}
+
+// ----- Computer's cards -----
+// Plays at most one card before the computer moves. Returns true if the round ended.
+function computerCard(level) {
+  if (!isSuper() || !hands.O.length || findWinningMove('O')) return false;
+  const threats = () => emptyCells().filter(([r, c]) => wouldWin(r, c, 'X')).length;
+  const trial = (cell, value, test) => {
+    const [r, c] = cell;
+    const before = board[r][c];
+    board[r][c] = value;
+    const result = test();
+    board[r][c] = before;
+    return result;
+  };
+  const worth = ([r, c]) => scoreCell(r, c, 'X') + scoreCell(r, c, 'O');
+  let pick = null;
+
+  // 1. a card that wins right now or with two marks
+  for (const card of hands.O) {
+    if (card === 'steal') {
+      const cell = targetsFor(card, 'O').find(([r, c]) => {
+        board[r][c] = 'O';
+        const wins = findWin(r, c, 'O') !== null;
+        board[r][c] = 'X';
+        return wins;
+      });
+      if (cell) pick = { card, cell };
+    }
+    if (card === 'double' && targetsFor(card, 'O').some((cell) =>
+      trial(cell, 'O', () => Boolean(findWinningMove('O'))))) pick = { card };
+    if (pick) break;
+  }
+
+  // 2. a card that removes a threat the computer can't answer with one mark
+  if (!pick && threats() >= 2) {
+    for (const card of hands.O.filter((name) => name !== 'double')) {
+      const value = card === 'block' ? '#' : card === 'steal' ? 'O' : '';
+      const cell = targetsFor(card, 'O').find((target) => trial(target, value, () => threats() < 2));
+      if (cell) { pick = { card, cell }; break; }
+    }
+  }
+
+  // 3. otherwise, sometimes spend a card (always when both slots are full)
+  if (!pick && (hands.O.length === SLOTS || Math.random() < 0.25)) {
+    const card = hands.O.find((name) => name !== 'double' && targetsFor(name, 'O').length);
+    if (card) {
+      const targets = targetsFor(card, 'O');
+      const cell = level === 'easy'
+        ? randomItem(targets)
+        : targets.reduce((best, target) => (worth(target) > worth(best) ? target : best));
+      pick = { card, cell };
+    }
+  }
+  if (!pick) return false;
+
+  hands.O.splice(hands.O.indexOf(pick.card), 1);
+  say(`I use ${CARDS[pick.card].icon} ${CARDS[pick.card].name}!`, 'smug');
+  if (pick.card === 'double') { extraMoves = 1; renderCards(); return false; }
+  const ended = applyCard(pick.card, ...pick.cell, 'O');
+  if (!ended) renderCards();
+  return ended;
+}
+
+// ----- Gacha -----
+function afterTurn(mark) {
+  turns[mark]++;
+  const due = Math.floor(Math.min(turns.X, turns.O) / GACHA_EVERY);
+  const next = mark === 'X' ? beginComputerTurn : beginPlayerTurn;
+  if (!isSuper() || due <= gachaDone) { next(); return; }
+
+  gachaDone = due;
+  playerTurn = false;
+  clearInterval(timer);            // no time pressure while choosing
+  computerDraw();
+  renderCards();
+  showGacha(randomItem(Object.keys(CARDS)), () => { renderCards(); next(); });
+}
+
+function computerDraw() {
+  const card = randomItem(Object.keys(CARDS));
+  if (hands.O.length < SLOTS) hands.O.push(card);
+  else if (!hands.O.includes(card) && Math.random() < 0.5) hands.O[Math.floor(Math.random() * SLOTS)] = card;
+}
+
+function showGacha(name, done) {
+  const card = CARDS[name];
+  $('gachaCard').innerHTML = `<b>${card.name}</b><p>${card.text}</p>`;
+  const actions = $('gachaActions');
+  actions.innerHTML = '';
+  $('gachaCard').classList.add('waiting');
+  const add = (label, action) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.innerText = label;
+    button.addEventListener('click', () => {
+      action();
+      sounds.click();
+      $('gacha').classList.add('hidden');
+      done();
+    });
+    actions.appendChild(button);
+  };
+  if (hands.X.length < SLOTS) {
+    add('Take it', () => hands.X.push(name));
+  } else {
+    hands.X.forEach((old, i) => add(`Replace ${CARDS[old].name}`, () => { hands.X[i] = name; }));
+    add('Skip', () => {});
+  }
+  $('gacha').classList.remove('hidden');
+  spinReel(name, () => {
+    $('gachaCard').classList.remove('waiting');
+    actions.classList.remove('waiting');
+    sounds.win();
+    actions.firstChild.focus();
+  });
+  actions.classList.add('waiting');
+}
+
+// Cards slide from right to left and slow down until the winner sits in the white box
+const REEL_STEP = 84;       // card width + gap, matches style.css
+const REEL_WINNER = 24;     // position of the winning card in the strip
+const REEL_TIME = 3200;     // ms
+
+function spinReel(winner, done) {
+  const strip = $('reelStrip');
+  const names = Object.keys(CARDS);
+  strip.innerHTML = Array.from({ length: REEL_WINNER + 4 }, (_, i) => {
+    const card = CARDS[i === REEL_WINNER ? winner : randomItem(names)];
+    return `<div class="reel-card"><span>${card.icon}</span>${card.name}</div>`;
+  }).join('');
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const duration = reduced ? 1 : REEL_TIME;
+  const start = performance.now();
+  let lastIndex = 0;
+
+  function frame(now) {
+    const t = Math.min(1, Math.max(0, (now - start) / duration));
+    const position = REEL_WINNER * REEL_STEP * (1 - (1 - t) ** 3);
+    strip.style.transform = `translateX(${-position}px)`;
+    const index = Math.round(position / REEL_STEP);
+    if (index !== lastIndex) {
+      lastIndex = index;
+      sounds.tick();
+    }
+    if (t < 1) requestAnimationFrame(frame);
+    else done();
+  }
+  strip.style.transform = 'translateX(0)';
+  requestAnimationFrame(frame);
+}
+
+// ----- Streak reactions -----
+const STREAK_KEY = 'ticTacToeStreak';
+let streak = 0;   // above 0: computer is winning in a row, below 0: you are
+try { streak = Number(localStorage.getItem(STREAK_KEY)) || 0; } catch (error) { /* no storage */ }
+
+const STREAKS = {
+  computer2: { mood: 'smug', lines: ['Two in a row. Easy.', 'Again? I am good at this.'] },
+  computer3: { mood: 'proud', lines: ['{n} wins in a row! Bow to me.', '{n} straight. Do you want a tip?'] },
+  player2: { mood: 'sad', lines: ['Twice in a row...', 'Hey, stop that.'] },
+  player3: { mood: 'angry', lines: ['{n} in a row?! Now I am serious.', 'This is not happening. {n} losses!'] }
+};
+
+function streakReaction() {
+  const n = Math.abs(streak);
+  if (n < 2) return null;
+  return STREAKS[`${streak > 0 ? 'computer' : 'player'}${Math.min(n, 3)}`];
+}
+
+const restingMood = () => streakReaction()?.mood ?? 'neutral';
+
+function updateStreak(result) {
+  if (result === 'win') streak = Math.min(streak, 0) - 1;
+  else if (result === 'lose') streak = Math.max(streak, 0) + 1;
+  else streak = 0;
+  try { localStorage.setItem(STREAK_KEY, String(streak)); } catch (error) { /* no storage */ }
+}
+
+function sayStreak(fallbackLines, fallbackMood) {
+  const reaction = streakReaction();
+  if (!reaction) say(fallbackLines, fallbackMood);
+  else say(randomItem(reaction.lines).replace('{n}', Math.abs(streak)), reaction.mood);
+}
+
+function resetStreak() {
+  streak = 0;
+  try { localStorage.removeItem(STREAK_KEY); } catch (error) { /* no storage */ }
+  setMood('neutral');
+}
+
+// ----- Lobby -----
+function openSetup(mode) {
+  gameMode = mode;
+  const ultimate = mode === 'ultimate';
+  $('modeTitle').innerText = ultimate ? 'Ultimate' : 'Classic';
+  boardSizeSelect.classList.toggle('hidden', ultimate);
+  document.querySelector('label[for="boardSize"]').classList.toggle('hidden', ultimate);
+  if (ultimate) ruleText.innerText = '3 rounds, random boards. A card every 3 turns.';
+  else updateRuleText();
+  sounds.click();
+  showScreen(homeScreen);
+}
+
+$('classicButton').addEventListener('click', () => openSetup('classic'));
+$('ultimateButton').addEventListener('click', () => openSetup('ultimate'));
+$('backLobby').addEventListener('click', goHome);
