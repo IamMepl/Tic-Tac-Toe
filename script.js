@@ -226,13 +226,18 @@ function startGame() {
   buildBoard();
   showScreen(gameScreen);
 
-  if (firstPlayerSelect.value === 'player') {
+  const playerStarts = firstPlayerSelect.value === 'player';
+  if (isSuper()) {
+    bubble.classList.add('hidden');
+    setMood(restingMood());
+  } else if (playerStarts) {
     sayStreak(LINES.startPlayer);
-    beginPlayerTurn();
   } else {
     sayStreak(LINES.startComputer, 'smug');
-    beginComputerTurn();
   }
+  if (isSuper()) playRps();                  // rock paper scissors decides
+  else if (playerStarts) beginPlayerTurn();
+  else beginComputerTurn();
 }
 
 // ---------- Hand-drawn board (SVG) ----------
@@ -359,7 +364,13 @@ function playerMove(row, col) {
 
 function computerMove() {
   const level = difficultySelect.value;
-  if (!extraMoves && computerCard(level)) return;
+  if (isSuper() && !cardUsed) {
+    if (computerCard(level)) return;           // the card ended the round
+    if (cardUsed) {                            // let the announcement be read first
+      pending = setTimeout(computerMove, 1400);
+      return;
+    }
+  }
   const [row, col] = chooseMove(level);
   placeMark(row, col, 'O');
 }
@@ -370,6 +381,7 @@ function placeMark(row, col, mark, timedOut = false) {
   const blockedThreat = mark === 'X' && wouldWin(row, col, 'O');
 
   board[row][col] = mark;
+  if (mark === 'X' && LINES.hurry.includes(bubble.innerText)) bubble.classList.add('hidden');
   drawMark(row, col, mark);
   const cell = $(`cell-${row}-${col}`);
   cell.classList.add('filled');
@@ -407,7 +419,8 @@ function placeMark(row, col, mark, timedOut = false) {
     if (timedOut) say(LINES.timeout, 'smug');
     else if (blockedThreat) say(LINES.blocked, 'surprised');
     else if (findWinningMove('X')) say(LINES.playerThreat, 'surprised');
-  } else if (findWinningMove('O') && Math.random() < 0.7) say(LINES.threat, 'smug');
+  } else if (cardUsed) { /* keep the card announcement on screen */ }
+  else if (findWinningMove('O') && Math.random() < 0.7) say(LINES.threat, 'smug');
   else if (Math.random() < 0.3) say(LINES.chatter, restingMood());
   afterTurn(mark);
 }
