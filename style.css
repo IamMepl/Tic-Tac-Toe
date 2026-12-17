@@ -376,3 +376,16 @@ button.card { min-height: 44px; justify-content: center; align-items: center; }
 #bubble.dots i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes think { 30% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { #bubble.dots i { animation: none; } }
+
+/* ---------- Settings ---------- */
+#settingsButton { display: block; margin: 0 0 0 auto; font-size: 20px; }
+#settings { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(34, 34, 34, 0.45); z-index: 9; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0 0; }
+.setting input { accent-color: var(--blue); }
+.setting input[type="checkbox"] { width: 22px; height: 22px; }
+
+/* ---------- Gacha & suit: muncul halus ---------- */
+#gacha, #rps { animation: fade 0.45s ease; }
+@keyframes fade { from { opacity: 0; } }
+#banner { position: fixed; top: 40%; left: 50%; translate: -50% 0; z-index: 10; padding: 14px 22px; white-space: nowrap; font-size: 22px; font-weight: bold; background: #fffdf8; border: 2px solid var(--ink); border-radius: var(--wobble); box-shadow: 5px 6px 0 rgba(34, 34, 34, 0.2); animation: pop 0.35s ease; }
+#gachaTimer, #rpsTimer { margin: 10px 0 0; min-height: 18px; font-size: 13px; color: #777; }
