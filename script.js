@@ -18,7 +18,6 @@ const ruleText = $('ruleText');
 const turnInfo = $('turnInfo');
 const timerElement = $('timer');
 const timerBar = $('timerBar');
-const soundButton = $('soundButton');
 const backHomeButton = $('backHome');
 const endButtons = $('endButtons');
 const bubble = $('bubble');
@@ -47,22 +46,112 @@ function playTone(frequency, duration = 0.12, delay = 0, type = 'sine') {
   const gain = audioContext.createGain();
   oscillator.type = type;
   oscillator.frequency.value = frequency;
-  gain.gain.setValueAtTime(0.15, start);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(0.09, start + 0.02);     // gentle attack
   gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
   oscillator.connect(gain).connect(audioContext.destination);
   oscillator.start(start);
   oscillator.stop(start + duration);
 }
 
+// Warm wooden knock (buttons and marks)
+function playSoftWoodClick(pitch = 1) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!soundOn || !AudioCtx) return;
+  audioContext = audioContext || new AudioCtx();
+  if (audioContext.state === 'suspended') audioContext.resume();
+
+  const now = audioContext.currentTime;
+
+  const osc = audioContext.createOscillator();
+  const oscGain = audioContext.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(340 * pitch, now);
+  osc.frequency.exponentialRampToValueAtTime(155 * pitch, now + 0.045);
+  oscGain.gain.setValueAtTime(0.0001, now);
+  oscGain.gain.linearRampToValueAtTime(0.14, now + 0.004);
+  oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+  osc.connect(oscGain).connect(audioContext.destination);
+  osc.start(now);
+  osc.stop(now + 0.06);
+
+  knock(now, 920 * pitch, 2.6, 0.09, 0.025, 0.35);
+}
+
+// Wooden peg for the card reel, rising as it nears the winning card
+function playWoodPegTick(progress = 0) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!soundOn || !AudioCtx) return;
+  audioContext = audioContext || new AudioCtx();
+  if (audioContext.state === 'suspended') audioContext.resume();
+
+  const now = audioContext.currentTime;
+  const clamped = Math.max(0, Math.min(1, progress));
+
+  const osc = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const baseFreq = 390 + clamped * 230;
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.055);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.13, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+  osc.connect(gain).connect(audioContext.destination);
+  osc.start(now);
+  osc.stop(now + 0.065);
+
+  knock(now, 1150 + clamped * 450, 2.8, 0.085, 0.022, 0.3);
+}
+
+// Short filtered noise: the "tap" part of a wooden sound
+function knock(now, frequency, q, volume, seconds, decay) {
+  const length = Math.max(1, Math.floor(audioContext.sampleRate * seconds));
+  const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * decay));
+  }
+  const noise = audioContext.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audioContext.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(frequency, now);
+  filter.Q.setValueAtTime(q, now);
+  const gain = audioContext.createGain();
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+  noise.connect(filter).connect(gain).connect(audioContext.destination);
+  noise.start(now);
+  noise.stop(now + seconds + 0.003);
+}
+
 const sounds = {
-  click: () => playTone(440, 0.08),
-  X: () => playTone(660),
-  O: () => playTone(330),
-  tick: () => playTone(900, 0.05, 0, 'square'),
-  win: () => [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.2, i * 0.12)),
-  lose: () => [392, 330, 262].forEach((f, i) => playTone(f, 0.25, i * 0.18, 'triangle')),
-  draw: () => [440, 440].forEach((f, i) => playTone(f, 0.18, i * 0.22, 'triangle'))
+  click: () => playSoftWoodClick(),
+  reelTick: (progress) => playWoodPegTick(progress),
+  X: () => playSoftWoodClick(),
+  O: () => playSoftWoodClick(0.78),
+  tick: () => playTone(520, 0.09),
+  win: () => [392, 494, 587, 784].forEach((f, i) => playTone(f, 0.28, i * 0.12)),
+  lose: () => [330, 294, 247].forEach((f, i) => playTone(f, 0.3, i * 0.18)),
+  draw: () => [349, 349].forEach((f, i) => playTone(f, 0.22, i * 0.22))
 };
+
+// ---------- Pausable delays (frozen while Settings is open) ----------
+let paused = false;
+
+function later(fn, ms) {
+  let left = ms;
+  const id = setInterval(() => {
+    if (paused) return;
+    left -= 100;
+    if (left <= 0) {
+      clearInterval(id);
+      fn();
+    }
+  }, 100);
+  return id;
+}
 
 // ---------- Opponent character ----------
 const MOODS = {
@@ -202,12 +291,6 @@ $('rematchButton').addEventListener('click', () => {
 backHomeButton.addEventListener('click', goHome);
 $('homeButton').addEventListener('click', goHome);
 boardSizeSelect.addEventListener('change', updateRuleText);
-soundButton.addEventListener('click', () => {
-  soundOn = !soundOn;
-  soundButton.innerText = soundOn ? '🔊 Sound: On' : '🔇 Sound: Off';
-  sounds.click();
-});
-
 function updateRuleText() {
   ruleText.innerText = `Get ${WIN_LENGTHS[boardSizeSelect.value]} in a row to win.`;
 }
@@ -227,6 +310,7 @@ function goHome() {
 function showScreen(screen) {
   [lobbyScreen, homeScreen, gameScreen].forEach(s => s.classList.add('hidden'));
   screen.classList.remove('hidden');
+  updateMusic(screen);
 }
 
 // ---------- Game ----------
@@ -371,9 +455,9 @@ function beginComputerTurn() {
   renderCards();
   // random thinking time, longest when you are one move from winning
   const total = findWinningMove('X') ? 3000 : 1500 + Math.random() * 1500;
-  pending = setTimeout(() => {
+  pending = later(() => {
     showThinking();
-    pending = setTimeout(computerMove, total - REACTION_TIME);
+    pending = later(computerMove, total - REACTION_TIME);
   }, REACTION_TIME);
 }
 
@@ -387,7 +471,7 @@ function computerMove() {
   if (isSuper() && !cardUsed) {
     if (computerCard(level)) return;           // the card was the whole turn
     if (cardUsed) {                            // let the announcement be read first
-      pending = setTimeout(computerMove, 1400);
+      pending = later(computerMove, 1400);
       return;
     }
   }
@@ -430,7 +514,7 @@ function placeMark(row, col, mark, timedOut = false) {
       resumeTimer();
     } else {
       showThinking();
-      pending = setTimeout(computerMove, 1000);
+      pending = later(computerMove, 1000);
     }
     return;
   }
@@ -479,6 +563,7 @@ function startTimer() {
 function resumeTimer() {
   clearInterval(timer);
   timer = setInterval(() => {
+    if (paused) return;
     timeLeft--;
     updateTimerUI();
 
