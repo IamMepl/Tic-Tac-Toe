@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Tic Tac Toe - index.html - Version 2.0 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -100,6 +101,22 @@
     <div id="endButtons" class="hidden">
       <button id="rematchButton" type="button">Rematch</button>
       <button id="homeButton" type="button">Home</button>
+    </div>
+  </div>
+
+  <div id="rps" class="hidden" role="dialog" aria-modal="true" aria-label="Rock, paper, scissors">
+    <div class="gacha-box">
+      <h3>Who goes first?</h3>
+      <div id="rpsHands" aria-hidden="true">
+        <div><span id="rpsYou">✊</span><small>You</small></div>
+        <div><span id="rpsBot">✊</span><small>Bot</small></div>
+      </div>
+      <p id="rpsResult" role="status"></p>
+      <div id="rpsChoices">
+        <button type="button" data-hand="rock">✊<small>Rock</small></button>
+        <button type="button" data-hand="paper">✋<small>Paper</small></button>
+        <button type="button" data-hand="scissors">✌️<small>Scissors</small></button>
+      </div>
     </div>
   </div>
 
