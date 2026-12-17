@@ -359,3 +359,20 @@ button.card { min-height: 44px; justify-content: center; align-items: center; }
 #rpsChoices small { font-size: 11px; }
 #rpsChoices button:disabled { opacity: 0.4; cursor: default; }
 @media (prefers-reduced-motion: reduce) { #rpsHands.shake span { animation: none; } }
+
+/* ---------- Skor Ultimate & kartu bot ---------- */
+#matchInfo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; padding: 6px 0; background: #fffdf8; border: 2px solid var(--ink); border-radius: var(--wobble); }
+#matchInfo.hidden { display: none; }
+#matchInfo .score { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#matchInfo b { font-size: 15px; }
+#matchYou .ink { stroke: var(--blue); }
+#matchBot .ink { stroke: var(--red); }
+#botColumn { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+#botCards { min-height: 39px; }
+
+/* ---------- Bot sedang berpikir ---------- */
+#bubble.dots i { display: inline-block; width: 7px; height: 7px; margin: 0 3px; border-radius: 50%; background: #555; animation: think 1s ease-in-out infinite; }
+#bubble.dots i:nth-child(2) { animation-delay: 0.15s; }
+#bubble.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes think { 30% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { #bubble.dots i { animation: none; } }
