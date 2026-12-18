@@ -2,20 +2,32 @@
 const ROUNDS = 3;
 const GACHA_EVERY = 3;   // turns each player takes before drawing a card
 const SLOTS = 2;
+const ICONS = {"remove": "<path class=\"fg\" d=\"M9 31 L27 9 L41 21 L25 41 H15 Z\"/><path d=\"M18 21 L32 34\"/><path class=\"sr\" d=\"M26 41 H43\" stroke-dasharray=\"3 4\"/>", "double": "<path class=\"sb\" d=\"M7 9 L21 25 M21 9 L7 25\"/><path class=\"sb\" d=\"M27 23 L41 39 M41 23 L27 39\"/><path class=\"sg\" d=\"M30 8 H40 M35 3 V13\"/>", "block": "<path class=\"fp\" d=\"M7 35 C5 24 12 14 22 12 C32 8 43 16 42 28 C42 37 34 42 24 42 C15 43 8 41 7 35 Z\"/><path class=\"sr\" d=\"M14 16 L35 38 M35 16 L14 38\"/>", "replace": "<path class=\"fg\" d=\"M10 38 L12 31 L32 11 L38 17 L18 37 Z\"/><path d=\"M12 31 L18 37 M28 15 L34 21\"/><path class=\"fbl sm\" d=\"M40 30 L41.5 34 L45.5 35.5 L41.5 37 L40 41 L38.5 37 L34.5 35.5 L38.5 34 Z\"/><path class=\"frd sm\" d=\"M12 7 L13 10 L16 11 L13 12 L12 15 L11 12 L8 11 L11 10 Z\"/>", "sabotage": "<path class=\"fd\" d=\"M14 22 Q15 9 24 10 Q33 9 34 22 Z\"/><path class=\"fd\" d=\"M6 25 Q24 19 42 25 Q24 29 6 25 Z\"/><path class=\"sr\" d=\"M16 18 Q24 15 32 18\"/><circle class=\"fp\" cx=\"17\" cy=\"35\" r=\"5\"/><circle class=\"fp\" cx=\"31\" cy=\"35\" r=\"5\"/><path d=\"M22 35 Q24 33 26 35\"/><circle class=\"s\" cx=\"18\" cy=\"35\" r=\"1.5\"/><circle class=\"s\" cx=\"32\" cy=\"35\" r=\"1.5\"/>", "myturn": "<path class=\"fbl\" d=\"M7 12 L21 24 L7 36 Z\"/><path class=\"fg\" d=\"M21 12 L35 24 L21 36 Z\"/><path d=\"M41 11 V37\"/>", "reset": "<path class=\"sb\" d=\"M36 17 A14 14 0 1 0 38 28\"/><path class=\"fbl sm\" d=\"M29 9 L38 18 L27 22 Z\"/><circle class=\"frd sm\" cx=\"24\" cy=\"24\" r=\"3.5\"/>", "undo": "<path class=\"sr\" d=\"M15 9 L7 17 L15 25\"/><path d=\"M8 17 H29 C40 17 42 34 29 36 H17\"/><path class=\"sg\" d=\"M20 44 H36\" stroke-dasharray=\"2 4\"/>", "stealcard": "<rect class=\"fbl\" x=\"8\" y=\"12\" width=\"19\" height=\"26\" rx=\"3\" transform=\"rotate(-10 17 25)\"/><rect class=\"fp\" x=\"19\" y=\"9\" width=\"19\" height=\"26\" rx=\"3\" transform=\"rotate(8 28 22)\"/><path class=\"sr\" d=\"M25 17 L32 26 M32 17 L25 26\" transform=\"rotate(8 28 22)\"/>", "rock": "<path d=\"M11 21 C11 15 18 13 22 15 C24 11 32 11 34 15 C39 14 41 19 39 25 L38 32 C37 41 16 43 12 35 Z\"/><path d=\"M22 15 V23 M34 15 V24 M12 27 C20 30 30 30 38 27\"/>", "paper": "<path d=\"M13 24 V10 M19 22 V5 M25 22 V4 M31 22 V8\"/><path d=\"M13 24 L9 17 M13 24 C11 34 17 43 26 43 C35 43 38 34 37 24 L37 17 C37 13 31 13 31 18\"/>", "scissors": "<circle cx=\"13\" cy=\"37\" r=\"6\"/><circle cx=\"35\" cy=\"37\" r=\"6\"/><path d=\"M17 32 L40 5 M31 32 L8 5\"/>", "trophy": "<path d=\"M14 7 H34 V19 C34 28 14 28 14 19 Z\"/><path d=\"M14 11 H8 C8 19 11 22 15 22 M34 11 H40 C40 19 37 22 33 22\"/><path d=\"M24 27 V35 M17 41 H31 M19 35 H29\"/>", "cards": "<path d=\"M9 12 L25 8 L31 33 L15 37 Z\"/><path d=\"M25 8 L40 12 L33 37 L31 33\"/><path d=\"M19 20 L21 28\"/>", "spark": "<path d=\"M24 4 L28 20 L44 24 L28 28 L24 44 L20 28 L4 24 L20 20 Z\"/>", "gear": "<circle cx=\"24\" cy=\"24\" r=\"8\"/><circle cx=\"24\" cy=\"24\" r=\"3\"/><path d=\"M36.0 24.0 L41.0 24.0 M32.5 32.5 L36.0 36.0 M24.0 36.0 L24.0 41.0 M15.5 32.5 L12.0 36.0 M12.0 24.0 L7.0 24.0 M15.5 15.5 L12.0 12.0 M24.0 12.0 L24.0 7.0 M32.5 15.5 L36.0 12.0 \"/>"};
+
+const ico = (name) => `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[name]}</svg>`;
+
 const CARDS = {
-  remove:    { icon: '🧽', name: 'Erase', text: 'Remove one opponent mark. Uses your turn.' },
-  double:    { icon: '✌️', name: 'Double', text: 'Place two marks this turn.' },
-  block:     { icon: '🚧', name: 'Block', text: 'Cross out an empty cell for this round. Uses your turn.' },
-  replace:   { icon: '🪄', name: 'Replace', text: 'Turn an opponent mark into yours. Uses your turn.' },
-  sabotage:  { icon: '🕵️', name: 'Sabotage', text: 'Armed in secret. The next mark your opponent places becomes yours.' },
-  myturn:    { icon: '⏩', name: 'My Turn', text: 'Use while the opponent is thinking: take their turn.' },
-  reset:     { icon: '🔄', name: 'Reset All', text: 'Wipe every mark from the board. Uses your turn.' },
-  undo:      { icon: '⏪', name: 'Undo Move', text: 'Rewind the board to before your last turn. You keep your turn.' },
-  stealcard: { icon: '🃏', name: 'Steal Card', text: 'Take a card from your opponent. Uses your turn.' }
+  remove:    { icon: ico('remove'), name: 'Erase', text: 'Remove one opponent mark. Uses your turn.' },
+  double:    { icon: ico('double'), name: 'Double', text: 'Place two marks this turn.' },
+  block:     { icon: ico('block'), name: 'Block', text: 'Cross out an empty cell for this round. Uses your turn.' },
+  replace:   { icon: ico('replace'), name: 'Replace', text: 'Turn an opponent mark into yours. Uses your turn.' },
+  sabotage:  { icon: ico('sabotage'), name: 'Sabotage', text: 'Armed in secret. The next mark your opponent places becomes yours.' },
+  myturn:    { icon: ico('myturn'), name: 'My Turn', text: 'Use while the opponent is thinking: take their turn.' },
+  reset:     { icon: ico('reset'), name: 'Reset All', text: 'Wipe every mark from the board. Uses your turn.' },
+  undo:      { icon: ico('undo'), name: 'Undo Move', text: 'Rewind the board to before your last turn. You keep your turn.' },
+  stealcard: { icon: ico('stealcard'), name: 'Steal Card', text: 'Take a card from your opponent. Uses your turn.' }
 };
 
 // How often each card shows up in the gacha
 const WEIGHTS = { remove: 4, block: 4, replace: 4, sabotage: 2, undo: 2, stealcard: 2, double: 1, myturn: 1, reset: 1 };
+
+// Rarity
+function cardRarity(name) {
+  const weight = WEIGHTS[name] || 4;
+  if (weight <= 1) return { cls: 'epic', label: 'Epic' };
+  if (weight <= 2) return { cls: 'rare', label: 'Rare' };
+  return { cls: 'common', label: 'Common' };
+}
 
 function drawCard() {
   const names = Object.keys(WEIGHTS);
@@ -88,7 +100,7 @@ function finishRound(result) {
   const { X, O } = match.wins;
   // after the last round, a tie goes to extra rounds
   match.over = (match.round >= ROUNDS && X !== O) || Math.max(X, O) > ROUNDS / 2;
-  if (match.over) turnInfo.innerText = X > O ? 'You Win the Match! 🏆' : 'Computer Wins the Match!';
+  if (match.over) turnInfo.innerText = X > O ? 'You Win the Match!' : 'Computer Wins the Match!';
   commentOnMatch(result);
   renderCards();
   if (match.over) scheduleVictory();
@@ -165,6 +177,7 @@ function renderCards() {
       button.innerHTML = `<b>${card.icon} ${card.name}</b>`;
       button.title = card.text;
       button.disabled = !playable(name);
+      button.classList.add(cardRarity(name).cls);
       button.classList.toggle('selected', targeting === i);
       button.addEventListener('click', () => chooseCard(i));
     } else {
@@ -296,10 +309,13 @@ function setCell(r, c, value) {
 function drawBlock(r, c) {
   const x = c * 100;
   const y = r * 100;
-  const group = svgEl('g', { id: `mark-${r}-${c}` });
-  const d = `M ${x + 18} ${y + 30} L ${x + 45} ${y + 20} L ${x + 25} ${y + 62} L ${x + 75} ${y + 25} `
-    + `L ${x + 35} ${y + 80} L ${x + 82} ${y + 45} L ${x + 62} ${y + 80} L ${x + 82} ${y + 72}`;
-  group.appendChild(inkPath(d, 'blocked', 4 * Number(boardSvg.dataset.unit)));
+  const unit = Number(boardSvg.dataset.unit);
+  const group = svgEl('g', { id: `mark-${r}-${c}`, class: 'stone' });
+  group.appendChild(svgEl('ellipse', { cx: x + 52, cy: y + 79, rx: 31, ry: 6, class: 'stone-shadow' }));
+  group.appendChild(svgEl('path', { class: 'stone-body', 'stroke-width': 3.2 * unit,
+    d: `M ${x + 20} ${y + 66} C ${x + 15} ${y + 48} ${x + 26} ${y + 30} ${x + 44} ${y + 26} C ${x + 62} ${y + 21} ${x + 83} ${y + 32} ${x + 81} ${y + 52} C ${x + 81} ${y + 67} ${x + 68} ${y + 77} ${x + 50} ${y + 77} C ${x + 34} ${y + 78} ${x + 22} ${y + 75} ${x + 20} ${y + 66} Z` }));
+  group.appendChild(svgEl('path', { class: 'stone-line', 'stroke-width': 2.4 * unit, d: `M ${x + 29} ${y + 49} C ${x + 31} ${y + 41} ${x + 38} ${y + 35} ${x + 46} ${y + 33}` }));
+  group.appendChild(svgEl('path', { class: 'stone-line', 'stroke-width': 2.2 * unit, d: `M ${x + 56} ${y + 30} L ${x + 51} ${y + 45} L ${x + 62} ${y + 54}` }));
   boardSvg.appendChild(group);
 }
 
@@ -560,7 +576,7 @@ function computerCard(level) {
 
   hands.O.splice(hands.O.indexOf(pick.card), 1);
   cardUsed = true;
-  say(`I use ${CARDS[pick.card].icon} ${CARDS[pick.card].name}!`, 'smug');
+  say(`I use ${CARDS[pick.card].name}!`, 'smug');
   renderCards();
   if (pick.card === 'double') {
     extraMoves = 1;
@@ -647,10 +663,13 @@ function drawEffect(card, r = 0, c = 0, cells = []) {
   const size = boardSize * 100;
   const unit = Number(boardSvg.dataset.unit);
   const group = svgEl('g', { class: 'fx' });
-  const emoji = (text, x, y, cls, fontSize = 56) => {
-    const node = svgEl('text', { x, y, class: cls, 'font-size': fontSize, 'text-anchor': 'middle', 'dominant-baseline': 'central' });
-    node.textContent = text;
-    group.appendChild(node);
+  // Draws one of our hand-drawn icons at a spot on the board
+  const glyph = (name, x, y, cls, s = 56) => {
+    const wrap = svgEl('g', { class: `fxi ${cls}` });
+    const inner = svgEl('g', { transform: `translate(${x - s / 2} ${y - s / 2}) scale(${s / 48})` });
+    inner.innerHTML = ICONS[name];
+    wrap.appendChild(inner);
+    group.appendChild(wrap);
   };
   const ring = (cx, cy, radius, cls, delay) => {
     const d = `M ${cx - radius} ${cy} C ${cx - radius} ${cy - radius * 1.3} ${cx + radius} ${cy - radius * 1.2} ${cx + radius} ${cy} `
@@ -664,33 +683,56 @@ function drawEffect(card, r = 0, c = 0, cells = []) {
   if (card === 'double') {
     ring(size / 2, size / 2, size * 0.3, 'fx-ink pulse', 0);
     ring(size / 2, size / 2, size * 0.4, 'fx-ink pulse', 0.25);
-    emoji('✌️', size / 2, size / 2, 'fx-pop');
+    glyph('double', size / 2, size / 2, 'fx-pop', size * 0.2);
   } else if (card === 'myturn' || card === 'stealcard') {
     ring(size / 2, size / 2, size * 0.32, 'fx-ink pulse', 0);
-    emoji(CARDS[card].icon, size / 2, size / 2, 'fx-pop', size * 0.2);
+    glyph(card, size / 2, size / 2, 'fx-pop', size * 0.2);
   } else if (card === 'reset') {
-    ring(size / 2, size / 2, size * 0.36, 'fx-ink pulse', 0);
-    emoji('🔄', size / 2, size / 2, 'fx-spin', size * 0.2);
+    // the board cracks and falls apart
+    const s = size;
+    [[0.05, 0.1, 0.3, 0.32, 0.5, 0.5, 0.7, 0.68, 0.95, 0.9], [0.95, 0.08, 0.7, 0.3, 0.5, 0.5, 0.3, 0.7, 0.06, 0.92], [0.5, 0.02, 0.45, 0.3, 0.55, 0.5, 0.46, 0.72, 0.5, 0.98]].forEach((p, k) => {
+      const d = p.reduce((acc, v, n) => acc + (n % 2 ? `${v * s} ` : `${n ? 'L ' : 'M '}${v * s} `), '');
+      group.appendChild(inkPath(d, 'fx-ink crack', 4 * unit, k * 0.12));
+    });
+    for (let k = 0; k < 16; k++) {
+      const px = (0.1 + 0.8 * ((k * 37) % 100) / 100) * s;
+      const py = (0.1 + 0.8 * ((k * 53) % 100) / 100) * s;
+      const q = 7 + (k % 4) * 3;
+      const shard = svgEl('path', { class: 'fx-shard', d: `M ${px} ${py} l ${q} ${q * 0.4} l ${-q * 0.5} ${q} Z` });
+      shard.style.setProperty('--dx', `${((k % 5) - 2) * 9}px`);
+      shard.style.animationDelay = `${0.25 + (k % 6) * 0.07}s`;
+      group.appendChild(shard);
+    }
+    glyph('reset', s / 2, s / 2, 'fx-pop', s * 0.22);
     fadeMarks();
   } else if (card === 'undo') {
     cells.forEach(([cr, cc]) => ring(cc * 100 + 50, cr * 100 + 50, 46, 'fx-ink pulse', 0));
-    emoji('⏪', size / 2, size / 2, 'fx-back', size * 0.2);
+    glyph('undo', size / 2, size / 2, 'fx-back', size * 0.2);
     cells.forEach(([cr, cc]) => $(`mark-${cr}-${cc}`)?.classList.add('fading'));
   } else {
     const x = c * 100 + 50;
     const y = r * 100 + 50;
     ring(x, y, 46, 'fx-ink', 0);
     if (card === 'remove') {
-      emoji('🧽', x, y, 'fx-scrub');
+      glyph('remove', x, y, 'fx-scrub');
       $(`mark-${r}-${c}`)?.classList.add('fading');
     }
-    if (card === 'replace' || card === 'sabotage') {
-      emoji(card === 'sabotage' ? '🕵️' : '🪄', x + 18, y - 14, 'fx-wave');
-      [[-32, -30], [30, 28], [-28, 30]].forEach(([dx, dy]) => emoji('✨', x + dx, y + dy, 'fx-spark'));
+    if (card === 'replace') {
+      // a pencil traces the new mark right on top of the old one
+      const toX = board[r][c] === 'O';
+      const d = toX ? `M ${x - 22} ${y - 22} L ${x + 22} ${y + 22} M ${x + 22} ${y - 22} L ${x - 22} ${y + 22}`
+        : `M ${x} ${y - 24} C ${x + 30} ${y - 24} ${x + 30} ${y + 24} ${x} ${y + 24} C ${x - 30} ${y + 24} ${x - 30} ${y - 24} ${x} ${y - 24}`;
+      group.appendChild(inkPath(d, toX ? 'fx-ink pulse' : 'fx-ink red', 6 * unit, 0.1));
+      glyph('replace', x + 22, y - 10, 'fx-trace', 52);
+      $(`mark-${r}-${c}`)?.classList.add('fading');
+    }
+    if (card === 'sabotage') {
+      glyph('sabotage', x + 14, y - 12, 'fx-pop', 52);
+      [[-32, -30], [30, 28], [-28, 30]].forEach(([dx, dy]) => glyph('spark', x + dx, y + dy, 'fx-spark', 14));
       $(`mark-${r}-${c}`)?.classList.add('fading');
     }
     if (card === 'block') {
-      drawBlock(r, c);                              // the scribble is the effect itself
+      drawBlock(r, c);                              // the stone itself is the effect
       group.appendChild($(`mark-${r}-${c}`));
     }
   }
@@ -705,7 +747,6 @@ function playCard(card, who, r, c, mark, done) {
   pending = later(() => {
     clearEffects();
     if (applyCard(card, r, c, mark)) return;
-    if (card === 'block') $(`mark-${r}-${c}`).querySelector('.ink').classList.add('done');
     renderCards();
     done();
   }, 1500);
@@ -751,7 +792,10 @@ function computerDraw() {
 
 function showGacha(name, done) {
   const card = CARDS[name];
-  $('gachaCard').innerHTML = `<b>${card.name}</b><p>${card.text}</p>`;
+  const { cls, label } = cardRarity(name);
+  $('gachaCard').innerHTML = `<div class="gacha-art">${card.icon}</div><b>${card.name}</b>`
+    + `<span class="rarity-pill ${cls}">${label}</span><p>${card.text}</p>`;
+  $('gacha').querySelector('.gacha-box').dataset.rarity = '';
   const actions = $('gachaActions');
   actions.innerHTML = '';
   $('gachaCard').classList.add('waiting');
@@ -789,25 +833,29 @@ function showGacha(name, done) {
   spinReel(name, () => {
     $('gachaCard').classList.remove('waiting');
     actions.classList.remove('waiting');
+    $('gacha').querySelector('.gacha-box').dataset.rarity = cls;
     sounds.win();
     actions.firstChild.focus();
     const word = hands.X.length < SLOTS ? 'Taking it' : 'Skipping';
-    countDown(3, (n) => { $('gachaTimer').innerText = `${word} in ${n}...`; }, autoPick);
+    countDown(5, (n) => { $('gachaTimer').innerText = `${word} in ${n}...`; }, autoPick);
   });
   actions.classList.add('waiting');
 }
 
-// Cards slide from right to left and slow down until the winner sits in the white box
-const REEL_STEP = 84;       // card width + gap, matches style.css
+// Gacha Reel
+const REEL_STEP = 96;
 const REEL_WINNER = 24;     // position of the winning card in the strip
 const REEL_TIME = 3200;     // ms
 
 function spinReel(winner, done) {
   const strip = $('reelStrip');
   const names = Object.keys(CARDS);
-  strip.innerHTML = Array.from({ length: REEL_WINNER + 4 }, (_, i) => {
-    const card = CARDS[i === REEL_WINNER ? winner : randomItem(names)];
-    return `<div class="reel-card"><span>${card.icon}</span>${card.name}</div>`;
+  strip.innerHTML = Array.from({ length: REEL_WINNER + 5 }, (_, i) => {
+    const key = i === REEL_WINNER ? winner : randomItem(names);
+    const card = CARDS[key];
+    const { cls, label } = cardRarity(key);
+    return `<div class="reel-card ${cls}" data-index="${i}"><span class="rarity">${label}</span>`
+      + `<div class="art">${card.icon}</div><span class="card-name">${card.name}</span></div>`;
   }).join('');
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -824,8 +872,12 @@ function spinReel(winner, done) {
       lastIndex = index;
       sounds.reelTick(index / REEL_WINNER);
     }
-    if (t < 1) requestAnimationFrame(frame);
-    else done();
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      strip.querySelector(`[data-index="${REEL_WINNER}"]`)?.classList.add('winner');
+      done();
+    }
   }
   strip.style.transform = 'translateX(0)';
   requestAnimationFrame(frame);
@@ -833,9 +885,9 @@ function spinReel(winner, done) {
 
 // ----- Rock paper scissors: the winner moves first -----
 const HANDS = {
-  rock: { icon: '✊', beats: 'scissors' },
-  paper: { icon: '✋', beats: 'rock' },
-  scissors: { icon: '✌️', beats: 'paper' }
+  rock: { icon: ico('rock'), beats: 'scissors' },
+  paper: { icon: ico('paper'), beats: 'rock' },
+  scissors: { icon: ico('scissors'), beats: 'paper' }
 };
 const rpsButtons = () => [...$('rpsChoices').querySelectorAll('button')];
 
@@ -849,7 +901,7 @@ function playRps() {
 }
 
 function askHand(message) {
-  $('rpsYou').innerText = $('rpsBot').innerText = HANDS.rock.icon;
+  $('rpsYou').innerHTML = $('rpsBot').innerHTML = HANDS.rock.icon;
   $('rpsResult').innerText = message;
   rpsButtons().forEach((button) => { button.disabled = false; });
   countDown(10, (n) => { $('rpsTimer').innerText = `${n}s to choose`; },
@@ -861,7 +913,7 @@ function throwHand(mine) {
   $('rpsTimer').innerText = '';
   rpsButtons().forEach((button) => { button.disabled = true; });
   const theirs = randomItem(Object.keys(HANDS));    // picked without looking at yours
-  $('rpsYou').innerText = $('rpsBot').innerText = HANDS.rock.icon;
+  $('rpsYou').innerHTML = $('rpsBot').innerHTML = HANDS.rock.icon;
   let count = 3;
 
   (function countdown() {
@@ -875,8 +927,8 @@ function throwHand(mine) {
       return;
     }
     $('rpsHands').classList.remove('shake');
-    $('rpsYou').innerText = HANDS[mine].icon;
-    $('rpsBot').innerText = HANDS[theirs].icon;
+    $('rpsYou').innerHTML = HANDS[mine].icon;
+    $('rpsBot').innerHTML = HANDS[theirs].icon;
     playTone(440, 0.15);                         // pop
     pending = later(() => settleRps(mine, theirs), 500);
   })();
@@ -976,7 +1028,7 @@ function scheduleVictory() {
 function showVictory() {
   const playerWon = match.wins.X > match.wins.O;
   const mood = playerWon ? 'cry' : 'proud';
-  $('victoryTitle').innerText = playerWon ? 'You Win the Match! 🏆' : 'Bot Wins the Match!';
+  $('victoryTitle').innerHTML = playerWon ? `You Win the Match! ${ico('trophy')}` : 'Bot Wins the Match!';
   $('victoryScore').innerText = `${match.wins.X} - ${match.wins.O}`;
   $('victoryLine').innerText = randomItem(playerWon
     ? ['...I lost the match.', 'You are too good. I need to practice.', 'Fine. Rematch, right?']
@@ -1010,3 +1062,6 @@ $('victoryHome').addEventListener('click', () => {
   $('victory').classList.add('hidden');
   goHome();
 });
+
+// Fill the static icon slots in the page
+document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = ico(el.dataset.icon); });
