@@ -311,7 +311,6 @@ function goHome() {
 function showScreen(screen) {
   [lobbyScreen, homeScreen, gameScreen].forEach(s => s.classList.add('hidden'));
   screen.classList.remove('hidden');
-  updateMusic(screen);
 }
 
 // ---------- Game ----------
@@ -472,7 +471,7 @@ function computerMove() {
   if (isSuper() && !cardUsed) {
     if (computerCard(level)) return;           // the card was the whole turn
     if (cardUsed) {                            // let the announcement be read first
-      pending = later(computerMove, 1400);
+      pending = later(computerMove, 1800);
       return;
     }
   }
