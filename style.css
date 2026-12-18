@@ -389,3 +389,30 @@ button.card { min-height: 44px; justify-content: center; align-items: center; }
 @keyframes fade { from { opacity: 0; } }
 #banner { position: fixed; top: 40%; left: 50%; translate: -50% 0; z-index: 10; padding: 14px 22px; white-space: nowrap; font-size: 22px; font-weight: bold; background: #fffdf8; border: 2px solid var(--ink); border-radius: var(--wobble); box-shadow: 5px 6px 0 rgba(34, 34, 34, 0.2); animation: pop 0.35s ease; }
 #gachaTimer, #rpsTimer { margin: 10px 0 0; min-height: 18px; font-size: 13px; color: #777; }
+
+/* ---------- Now playing ---------- */
+#nowPlaying { position: absolute; top: 16px; left: 16px; max-width: 60vw; text-align: left; font-size: 13px; }
+#nowPlaying.hidden { display: none; }
+#nowPlaying small { display: block; color: #777; font-size: 11px; }
+.setting select { width: auto; max-width: 190px; font-size: 14px; }
+
+/* ---------- Notifikasi & animasi kartu ---------- */
+#notice { position: fixed; top: 38%; left: 50%; translate: -50% 0; z-index: 8; min-width: 220px; padding: 14px 20px; font-size: 18px; background: #fffdf8; border: 2px solid var(--ink); border-radius: var(--wobble); box-shadow: 5px 6px 0 rgba(34, 34, 34, 0.2); animation: pop 0.3s ease; pointer-events: none; }
+#notice span { display: block; font-size: 40px; }
+.flying { position: fixed; top: 50%; left: 50%; z-index: 11; width: 90px; height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #fffdf8; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 4px 5px 0 rgba(34, 34, 34, 0.25); translate: calc(-50% + var(--x)) -50%; pointer-events: none; animation: pop 0.35s ease; transition: left 0.65s ease-in-out, top 0.65s ease-in-out, translate 0.65s ease-in-out, scale 0.65s ease-in-out; }
+.flying span { font-size: 36px; }
+.flying small { color: #777; font-size: 11px; }
+.flying.away { scale: 0.45; }
+.fx { pointer-events: none; }
+.ink.fx-ink { stroke: #e0a100; }
+.ink.fx-ink.pulse { stroke: var(--blue); }
+.fx text { transform-box: fill-box; transform-origin: center; }
+.fx-pop { animation: pop 0.4s ease; }
+.fx-scrub { animation: scrub 0.35s ease-in-out 4 alternate; }
+.fx-wave { animation: wave 0.4s ease-in-out 4 alternate; }
+.fx-spark { animation: spark 0.6s ease-in-out infinite alternate; }
+.fading { opacity: 0; transition: opacity 1.3s ease-in; }
+@keyframes scrub { from { transform: translate(-22px, -8px) rotate(-18deg); } to { transform: translate(22px, 10px) rotate(18deg); } }
+@keyframes wave { from { transform: rotate(-30deg); } to { transform: rotate(20deg); } }
+@keyframes spark { from { opacity: 0.1; transform: scale(0.3); } to { opacity: 1; transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .fx text { animation: none; } .flying { transition: none; } }
