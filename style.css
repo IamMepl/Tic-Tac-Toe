@@ -511,6 +511,7 @@ button.card.armed { opacity: 1; background: #fff3bf; border-style: dashed; }
 .ico .frd, .fxi .frd { fill: var(--red); }
 .ico .fp, .fxi .fp { fill: #fffdf8; }
 .ico .fd, .fxi .fd { fill: #2a2a6b; }
+.ico .fst, .fxi .fst { fill: #d8d4c8; }
 .ico .sb, .fxi .sb { stroke: var(--blue); }
 .ico .sr, .fxi .sr { stroke: var(--red); }
 .ico .sg, .fxi .sg { stroke: #e0a100; }
