@@ -132,6 +132,28 @@
     </div>
   </div>
 
+  <div id="pick" class="hidden" role="dialog" aria-modal="true" aria-label="Steal a card">
+    <div class="gacha-box">
+      <h3>Steal a card!</h3>
+      <div id="pickCards"></div>
+      <p id="pickTimer"></p>
+    </div>
+  </div>
+
+  <div id="victory" class="hidden" role="dialog" aria-modal="true" aria-label="Match result">
+    <div id="confetti" aria-hidden="true"></div>
+    <div class="gacha-box victory-box">
+      <h2 id="victoryTitle"></h2>
+      <div id="victoryBot" aria-hidden="true"></div>
+      <p id="victoryLine"></p>
+      <p id="victoryScore"></p>
+      <div id="victoryButtons">
+        <button id="victoryAgain" type="button">New Match</button>
+        <button id="victoryHome" type="button">Home</button>
+      </div>
+    </div>
+  </div>
+
   <div id="rps" class="hidden" role="dialog" aria-modal="true" aria-label="Rock, paper, scissors">
     <div class="gacha-box">
       <h3>Who goes first?</h3>
