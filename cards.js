@@ -37,6 +37,8 @@ function resetRound() {
   $('gacha').classList.add('hidden');
   $('rps').classList.add('hidden');
   $('banner').classList.add('hidden');
+  $('notice').classList.add('hidden');
+  document.querySelectorAll('.flying').forEach((card) => card.remove());
 }
 
 function currentSize() {
@@ -160,6 +162,15 @@ function chooseCard(index) {
     targeting = null;
     turnInfo.innerText = 'Your Turn: place 2 marks';
     say(['Two moves? Really?', 'Hey, that is a lot.'], 'surprised');
+    playerTurn = false;                 // short pause while the card is shown
+    clearInterval(timer);
+    announce('You', 'double');
+    drawEffect('double');
+    pending = later(() => {
+      playerTurn = true;
+      renderCards();
+      resumeTimer();
+    }, 1500);
   } else {
     targeting = targeting === index ? null : index;
     turnInfo.innerText = targeting === null ? 'Your Turn' : 'Pick a cell (tap the card again to cancel)';
@@ -212,10 +223,8 @@ function useCardOnCell(r, c) {
   playerTurn = false;
   clearInterval(timer);
   say(card === 'block' ? ['Blocking cells now?', 'Hmm, a wall.'] : ['Hey! That was mine.', 'Rude.'], 'surprised');
-  if (!applyCard(card, r, c, 'X')) {
-    renderCards();
-    afterTurn('X');
-  }
+  renderCards();
+  playCard(card, 'You', r, c, 'X', () => afterTurn('X'));
   return true;
 }
 
@@ -278,11 +287,17 @@ function computerCard(level) {
   hands.O.splice(hands.O.indexOf(pick.card), 1);
   cardUsed = true;
   say(`I use ${CARDS[pick.card].icon} ${CARDS[pick.card].name}!`, 'smug');
-  if (pick.card === 'double') { extraMoves = 1; renderCards(); return false; }
-  if (!applyCard(pick.card, ...pick.cell, 'O')) {
+  if (pick.card === 'double') {
+    extraMoves = 1;
     renderCards();
-    pending = later(() => afterTurn('O'), 1400);   // let the announcement be read
+    announce('Bot', 'double');
+    drawEffect('double');
+    return false;
   }
+  renderCards();
+  playCard(pick.card, 'Bot', ...pick.cell, 'O', () => {
+    pending = later(() => afterTurn('O'), 500);
+  });
   return true;
 }
 
@@ -293,6 +308,114 @@ function countDown(seconds, show, done) {
     if (seconds > 1) countDown(seconds - 1, show, done);
     else done();
   }, 1000);
+}
+
+// ----- Dealing and card effects -----
+let dealtSlot = null;     // where the player's new card goes (null = skipped)
+let noticeTimer = null;
+
+function flyingCard(html, kind, offset) {
+  const card = document.createElement('div');
+  card.className = `flying ${kind}`;
+  card.innerHTML = html;
+  card.style.setProperty('--x', `${offset}px`);
+  document.body.appendChild(card);
+  return card;
+}
+
+// Both new cards appear in the middle of the screen, then fly to their owners together
+function dealCards(botGotOne, done) {
+  const deals = [];
+  if (dealtSlot !== null) {
+    const info = CARDS[hands.X[dealtSlot]];
+    deals.push([flyingCard(`<span>${info.icon}</span>${info.name}<small>You</small>`, 'mine', -55),
+      $('hand').children[dealtSlot]]);
+  }
+  if (botGotOne) deals.push([flyingCard(`${CARD_BACK}<small>Bot</small>`, 'theirs', 55), $('botCards')]);
+  if (!deals.length) { done(); return; }
+
+  sounds.click();
+  pending = later(() => {
+    deals.forEach(([card, target]) => {
+      const box = target.getBoundingClientRect();
+      card.style.left = `${box.left + box.width / 2}px`;
+      card.style.top = `${box.top + box.height / 2}px`;
+      card.style.setProperty('--x', '0px');
+      card.classList.add('away');
+    });
+    pending = later(() => {
+      deals.forEach(([card]) => card.remove());
+      sounds.click();
+      done();
+    }, 700);
+  }, 900);
+}
+
+function announce(who, card) {
+  clearTimeout(noticeTimer);
+  $('notice').innerHTML = `<span>${CARDS[card].icon}</span>${who} used <b>${CARDS[card].name}</b>!`;
+  $('notice').classList.remove('hidden');
+  noticeTimer = later(() => {
+    $('notice').classList.add('hidden');
+    clearEffects();
+  }, 1500);
+}
+
+const clearEffects = () => boardSvg.querySelectorAll('.fx').forEach((node) => node.remove());
+
+// Doodle drawn on the board so the other side sees what the card does
+function drawEffect(card, r, c) {
+  const size = boardSize * 100;
+  const unit = Number(boardSvg.dataset.unit);
+  const group = svgEl('g', { class: 'fx' });
+  const emoji = (text, x, y, cls) => {
+    const node = svgEl('text', { x, y, class: cls, 'font-size': 56, 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+    node.textContent = text;
+    group.appendChild(node);
+  };
+  const ring = (cx, cy, radius, cls, delay) => {
+    const d = `M ${cx - radius} ${cy} C ${cx - radius} ${cy - radius * 1.3} ${cx + radius} ${cy - radius * 1.2} ${cx + radius} ${cy} `
+      + `C ${cx + radius} ${cy + radius * 1.25} ${cx - radius * 0.9} ${cy + radius * 1.3} ${cx - radius * 1.05} ${cy - radius * 0.2}`;
+    group.appendChild(inkPath(d, cls, 5 * unit, delay));
+  };
+
+  if (card === 'double') {
+    ring(size / 2, size / 2, size * 0.3, 'fx-ink pulse', 0);
+    ring(size / 2, size / 2, size * 0.4, 'fx-ink pulse', 0.25);
+    emoji('✌️', size / 2, size / 2, 'fx-pop');
+  } else {
+    const x = c * 100 + 50;
+    const y = r * 100 + 50;
+    ring(x, y, 46, 'fx-ink', 0);
+    if (card === 'remove') {
+      emoji('🧽', x, y, 'fx-scrub');
+      $(`mark-${r}-${c}`)?.classList.add('fading');
+    }
+    if (card === 'steal') {
+      emoji('🪄', x + 18, y - 14, 'fx-wave');
+      [[-32, -30], [30, 28], [-28, 30]].forEach(([dx, dy]) => emoji('✨', x + dx, y + dy, 'fx-spark'));
+      $(`mark-${r}-${c}`)?.classList.add('fading');
+    }
+    if (card === 'block') {
+      drawBlock(r, c);                              // the scribble is the effect itself
+      group.appendChild($(`mark-${r}-${c}`));
+    }
+  }
+  boardSvg.appendChild(group);
+}
+
+// Show the card, then change the board once the animation has been seen
+function playCard(card, who, r, c, mark, done) {
+  announce(who, card);
+  drawEffect(card, r, c);
+  sounds.reelTick(0.8);
+  pending = later(() => {
+    clearEffects();
+    if (applyCard(card, r, c, mark)) return;
+    if (card === 'block') $(`mark-${r}-${c}`).querySelector('.ink').classList.add('done');
+    renderCards();
+    done();
+  }, 1500);
 }
 
 // ----- Gacha -----
@@ -312,17 +435,22 @@ function afterTurn(mark) {
     sounds.draw();
     pending = later(() => {
       $('banner').classList.add('hidden');
-      computerDraw();
-      renderCards();
-      showGacha(randomItem(Object.keys(CARDS)), () => { renderCards(); next(); });
+      showGacha(randomItem(Object.keys(CARDS)), () => {
+        dealCards(computerDraw(), () => { renderCards(); next(); });
+      });
     }, 1100);
   }, 600);
 }
 
 function computerDraw() {
   const card = randomItem(Object.keys(CARDS));
-  if (hands.O.length < SLOTS) hands.O.push(card);
-  else if (!hands.O.includes(card) && Math.random() < 0.5) hands.O[Math.floor(Math.random() * SLOTS)] = card;
+  let slot = null;
+  if (hands.O.length < SLOTS) slot = hands.O.push(card) - 1;
+  else if (!hands.O.includes(card) && Math.random() < 0.5) {
+    slot = Math.floor(Math.random() * SLOTS);
+    hands.O[slot] = card;
+  }
+  return slot !== null;
 }
 
 function showGacha(name, done) {
@@ -332,6 +460,7 @@ function showGacha(name, done) {
   actions.innerHTML = '';
   $('gachaCard').classList.add('waiting');
   let finished = false;
+  dealtSlot = null;
   let autoPick = () => {};
   $('gachaTimer').innerText = '';
   const add = (label, action) => {
@@ -352,9 +481,9 @@ function showGacha(name, done) {
     return choose;
   };
   if (hands.X.length < SLOTS) {
-    autoPick = add('Take it', () => hands.X.push(name));
+    autoPick = add('Take it', () => { dealtSlot = hands.X.push(name) - 1; });
   } else {
-    hands.X.forEach((old, i) => add(`Replace ${CARDS[old].name}`, () => { hands.X[i] = name; }));
+    hands.X.forEach((old, i) => add(`Replace ${CARDS[old].name}`, () => { hands.X[i] = name; dealtSlot = i; }));
     autoPick = add('Skip', () => {});       // never throws away a card by itself
   }
   $('gacha').classList.remove('hidden');
