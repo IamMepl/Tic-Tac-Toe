@@ -203,6 +203,7 @@ button.small {
   --ink: #222;
   --blue: #2b3a9c;
   --red: #c0392b;
+  --gold: #f2b705;
   --wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
 }
 
@@ -319,13 +320,27 @@ button.card.selected { background: #fff3bf; }
 .hit.target, .hit.filled.target:hover { fill: rgba(255, 193, 7, 0.3); cursor: pointer; }
 .ink.blocked { stroke: #777; }
 #gacha { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(34, 34, 34, 0.45); z-index: 10; }
-.gacha-box { width: min(86vw, 300px); padding: 16px; background: #fffdf8; border: 2px solid var(--ink); border-radius: var(--wobble); animation: pop 0.25s ease; }
+.gacha-box { width: min(92vw, 340px); padding: 16px; background: #fffdf8; border: 2px solid var(--ink); border-radius: var(--wobble); animation: pop 0.25s ease; }
 .gacha-box .big { display: block; font-size: 48px; }
 #gachaActions { display: flex; flex-direction: column; }
 #gachaActions button { margin-top: 10px; }
 
 /* ---------- Lobby ---------- */
-.mode-button { display: flex; flex-direction: column; gap: 6px; width: min(86vw, 300px); padding: 20px; background: #fffdf8; }
+.mode-button { position: relative; display: flex; flex-direction: column; gap: 6px; width: min(86vw, 316px); padding: 20px 22px; background: #fffdf8; text-align: left; }
+.mode-button small { color: #555; line-height: 1.35; }
+#classicButton { border-color: var(--blue); }
+#ultimateButton { border-color: var(--red); background: linear-gradient(180deg, #fffdf8 0%, #fff8eb 100%); box-shadow: 4px 5px 0 var(--red); }
+#ultimateButton:hover { transform: translate(-1px, -1px); box-shadow: 5px 6px 0 var(--red); }
+#ultimateButton:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--red); }
+.mode-badge { align-self: flex-start; padding: 2px 8px; font-size: 10px; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); background: #ffe082; border: 1.5px solid var(--ink); border-radius: 999px; transform: rotate(-2deg); }
+.lobby-doodles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.lobby-doodle { position: absolute; opacity: 0.13; color: var(--ink); }
+.lobby-doodle.d-x { top: 14%; left: 7%; width: 76px; transform: rotate(-14deg); color: var(--blue); }
+.lobby-doodle.d-o { top: 22%; right: 8%; width: 84px; transform: rotate(10deg); color: var(--red); }
+.lobby-doodle.d-card { bottom: 14%; left: 10%; width: 92px; transform: rotate(-18deg); }
+.lobby-doodle.d-spark { bottom: 18%; right: 9%; width: 72px; transform: rotate(16deg); color: #b7791f; }
+.version-stamp { margin-top: 18px; padding: 4px 12px; font-size: 12px; font-weight: bold; letter-spacing: 0.06em; color: var(--blue); background: rgba(43, 58, 156, 0.06); border: 2px dashed rgba(43, 58, 156, 0.45); border-radius: 8px; transform: rotate(-3deg); }
+#lobby > :not(.lobby-doodles) { position: relative; z-index: 1; }
 .mode-button b { font-size: 24px; }
 #classicButton b { color: var(--blue); }
 #ultimateButton b { color: var(--red); }
@@ -339,12 +354,32 @@ button.card.selected { background: #fff3bf; }
 button.card { min-height: 44px; justify-content: center; align-items: center; }
 
 /* ---------- Reel gacha ---------- */
-#reel { position: relative; height: 96px; overflow: hidden; background: #e6e2d8; border: 2px solid var(--ink); border-radius: 8px; }
-#reelFrame { position: absolute; top: 4px; bottom: 4px; left: calc(50% - 42px); width: 84px; background: #fff; border: 3px solid var(--ink); border-radius: var(--wobble); }
-#reelStrip { position: absolute; top: 12px; left: calc(50% - 38px); display: flex; gap: 8px; will-change: transform; }
-.reel-card { flex: none; width: 76px; height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; }
-.reel-card span { font-size: 28px; }
-#gachaCard b { display: block; margin-top: 10px; font-size: 18px; }
+#reel { position: relative; height: 148px; overflow: hidden; background: #e6e2d8; border: 2px solid var(--ink); border-radius: 10px; box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.08); }
+#reel::before, #reel::after { content: ""; position: absolute; top: 0; bottom: 0; width: 36px; z-index: 3; pointer-events: none; }
+#reel::before { left: 0; background: linear-gradient(90deg, #e6e2d8, transparent); }
+#reel::after { right: 0; background: linear-gradient(270deg, #e6e2d8, transparent); }
+#reelFrame { position: absolute; top: 6px; bottom: 6px; left: calc(50% - 48px); width: 96px; z-index: 2; background: transparent; border: 3px dashed var(--red); border-radius: 12px; pointer-events: none; }
+#reelStrip { position: absolute; top: 14px; left: calc(50% - 42px); display: flex; gap: 12px; will-change: transform; }
+.reel-card { flex: none; width: 84px; height: 118px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #fffdf8; border: 2.5px solid var(--ink); border-radius: var(--wobble); box-shadow: 3px 4px 0 rgba(34, 34, 34, 0.22); font-size: 11px; font-weight: bold; transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.reel-card .rarity, .rarity-pill { font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px; padding: 1px 6px; border-radius: 99px; border: 1.5px solid var(--ink); background: #ece9e1; color: #333; }
+.reel-card.rare, button.card.rare { background: #f2f5ff; border-color: var(--blue); }
+.reel-card.rare .rarity, .rarity-pill.rare { background: var(--blue); color: #fff; border-color: var(--blue); }
+.reel-card.epic, button.card.epic { background: #fff8e1; border-color: #c78b00; }
+.reel-card.epic .rarity, .rarity-pill.epic { background: var(--gold); color: var(--ink); border-color: #c78b00; }
+.reel-card .art { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; background: rgba(34, 34, 34, 0.04); border: 1.5px dashed rgba(34, 34, 34, 0.2); border-radius: 8px; }
+.reel-card .art .ico { width: 38px; height: 38px; vertical-align: top; }
+.reel-card .card-name { line-height: 1.1; text-align: center; color: var(--ink); }
+.reel-card.winner { transform: scale(1.07); box-shadow: 0 0 0 3px #fff3bf, 4px 5px 0 var(--ink); z-index: 4; }
+#gachaCard { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#gachaCard b { margin-top: 0; }
+#gachaCard p { margin: 0; }
+.rarity-pill { font-size: 10px; padding: 2px 10px; }
+.gacha-art { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; margin-top: 10px; background: #fffdf8; border: 2px dashed rgba(34, 34, 34, 0.3); border-radius: var(--wobble); }
+.gacha-art .ico { width: 52px; height: 52px; vertical-align: top; }
+.gacha-box[data-rarity="rare"] { box-shadow: 0 0 0 3px rgba(43, 58, 156, 0.35), 5px 6px 0 rgba(43, 58, 156, 0.4); }
+.gacha-box[data-rarity="epic"] { box-shadow: 0 0 0 3px #fff3bf, 5px 6px 0 var(--gold); animation: pop 0.25s ease, glow 1.4s ease-in-out infinite alternate; }
+@keyframes glow { to { box-shadow: 0 0 0 6px rgba(242, 183, 5, 0.45), 5px 6px 0 var(--gold); } }
+@media (prefers-reduced-motion: reduce) { .gacha-box[data-rarity="epic"] { animation: none; } .reel-card { transition: none; } }
 .waiting { visibility: hidden; }
 
 /* ---------- Gunting batu kertas ---------- */
@@ -378,7 +413,9 @@ button.card { min-height: 44px; justify-content: center; align-items: center; }
 @media (prefers-reduced-motion: reduce) { #bubble.dots i { animation: none; } }
 
 /* ---------- Settings ---------- */
-#settingsButton { display: block; margin: 0 0 0 auto; font-size: 20px; }
+#topBar { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: min(94vw, 620px); margin: 0 auto 8px; }
+#topActions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#settingsButton { display: block; margin: 0; font-size: 20px; }
 #settings { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(34, 34, 34, 0.45); z-index: 9; }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0 0; }
 .setting input { accent-color: var(--blue); }
@@ -391,9 +428,9 @@ button.card { min-height: 44px; justify-content: center; align-items: center; }
 #gachaTimer, #rpsTimer { margin: 10px 0 0; min-height: 18px; font-size: 13px; color: #777; }
 
 /* ---------- Now playing ---------- */
-#nowPlaying { position: absolute; top: 16px; left: 16px; max-width: 60vw; text-align: left; font-size: 13px; }
+#nowPlaying { display: inline-flex; align-items: center; gap: 8px; max-width: 60vw; padding: 6px 12px; text-align: left; font-size: 12px; background: #fffdf8; border: 2px solid var(--ink); border-radius: var(--wobble); box-shadow: 2px 3px 0 rgba(34, 34, 34, 0.12); }
 #nowPlaying.hidden { display: none; }
-#nowPlaying small { display: block; color: #777; font-size: 11px; }
+#nowPlaying small { color: #777; font-size: 10px; text-transform: uppercase; }
 .setting select { width: auto; max-width: 190px; font-size: 14px; }
 
 /* ---------- Notifikasi & animasi kartu ---------- */
@@ -461,3 +498,40 @@ button.card.armed { opacity: 1; background: #fff3bf; border-style: dashed; }
 #victoryScore { margin: 0; font-size: 28px; font-weight: bold; }
 #victoryButtons { display: flex; justify-content: center; gap: 10px; }
 @media (prefers-reduced-motion: reduce) { #confetti i, #victoryBot svg { animation: none !important; } }
+
+/* hand-drawn icons */
+.ico { width: 1.25em; height: 1.25em; vertical-align: -0.25em; flex: none; }
+.ico *, .fxi * { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ico .f, .fxi .f { fill: currentColor; fill-opacity: 0.14; }
+.ico .s, .fxi .s { fill: currentColor; stroke: none; }
+[data-icon] { display: inline-flex; }
+/* Colored card icons */
+.ico .fg, .fxi .fg { fill: var(--gold); }
+.ico .fbl, .fxi .fbl { fill: var(--blue); }
+.ico .frd, .fxi .frd { fill: var(--red); }
+.ico .fp, .fxi .fp { fill: #fffdf8; }
+.ico .fd, .fxi .fd { fill: #2a2a6b; }
+.ico .sb, .fxi .sb { stroke: var(--blue); }
+.ico .sr, .fxi .sr { stroke: var(--red); }
+.ico .sg, .fxi .sg { stroke: #e0a100; }
+.ico .sm, .fxi .sm { stroke-width: 1.6; }
+button.card b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#notice span { display: flex; justify-content: center; }
+.flying span { display: flex; justify-content: center; }
+#settingsButton .ico { width: 24px; height: 24px; vertical-align: middle; }
+#banner .ico { width: 1.1em; height: 1.1em; }
+.fxi { color: var(--ink); transform-box: fill-box; transform-origin: center; }
+.fxi * { stroke-width: 2.8; }
+.fx-trace { animation: trace 0.4s ease-in-out 3 alternate; }
+@keyframes trace { from { transform: translate(-30px, 8px); } to { transform: translate(-4px, 30px); } }
+.ink.fx-ink.red { stroke: var(--red); }
+.ink.fx-ink.crack { stroke: #555; }
+.fx-shard { fill: #d9d6cc; stroke: var(--ink); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; opacity: 0; animation: shard 1.1s ease-in forwards; }
+@keyframes shard { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 90px) rotate(160deg); } }
+/* the Block card: a raised stone on the paper */
+.stone { animation: stonePop 0.35s ease; transform-box: fill-box; transform-origin: center; }
+.stone-shadow { fill: rgba(34, 34, 34, 0.22); }
+.stone-body { fill: #d8d4c8; stroke: var(--ink); stroke-linejoin: round; }
+.stone-line { fill: none; stroke: #777; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes stonePop { 0% { transform: translateY(-18px) scale(1.15); opacity: 0; } 70% { transform: translateY(2px) scale(0.97); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-trace, .fx-shard, .stone { animation: none; } }
