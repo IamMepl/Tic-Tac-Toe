@@ -416,3 +416,48 @@ button.card { min-height: 44px; justify-content: center; align-items: center; }
 @keyframes wave { from { transform: rotate(-30deg); } to { transform: rotate(20deg); } }
 @keyframes spark { from { opacity: 0.1; transform: scale(0.3); } to { opacity: 1; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) { .fx text { animation: none; } .flying { transition: none; } }
+
+/* ---------- Kartu baru ---------- */
+button.card.armed { opacity: 1; background: #fff3bf; border-style: dashed; }
+#pick { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(34, 34, 34, 0.45); z-index: 10; animation: fade 0.45s ease; }
+#pickCards { display: flex; justify-content: center; gap: 16px; margin-top: 10px; }
+#pickCards button.back { margin: 0; padding: 10px; background: #fffdf8; }
+#pickTimer { margin: 10px 0 0; font-size: 13px; color: #777; }
+.fx-spin { animation: spin 0.9s linear infinite; }
+.fx-back { animation: spinback 1s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spinback { 50% { transform: translateX(-14px) scale(1.1); } }
+
+/* ---------- Timer bot ---------- */
+.botTurn #timerBar { background: repeating-linear-gradient(-45deg, #2b3a9c 0 6px, #4a5bc7 6px 12px); transition-duration: 0.1s; }
+
+/* ---------- Karakter hidup ---------- */
+#face circle:not([fill]) {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translate(var(--lx, 0px), var(--ly, 0px)) scaleY(var(--eye, 1));
+  transition: transform 0.15s ease;
+}
+#face.blink { --eye: 0.1; }
+#character.hop { animation: hop 0.6s ease; }
+#character.wiggle { animation: wiggle 0.5s ease; }
+@keyframes hop { 40% { transform: translateY(-14px) scale(1.05); } }
+@keyframes wiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { #character.hop, #character.wiggle { animation: none; } }
+
+/* ---------- Layar menang pertandingan ---------- */
+#victory { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; background: rgba(34, 34, 34, 0.5); animation: fade 0.5s ease; overflow: hidden; }
+#confetti { position: absolute; inset: 0; pointer-events: none; }
+#confetti i { position: absolute; top: -30px; border-radius: 2px; animation: fall linear infinite; }
+@keyframes fall { to { transform: translateY(105vh) rotate(var(--spin)); } }
+.victory-box { position: relative; width: min(88vw, 320px); padding: 20px 16px; }
+.victory-box h2 { margin: 0 0 6px; font-size: 24px; transform: rotate(-2deg); }
+#victoryBot svg { width: 150px; height: auto; }
+#victoryBot svg.dance { animation: dance 0.7s ease-in-out infinite alternate; }
+#victoryBot svg.sob { animation: sob 0.5s ease-in-out infinite alternate; }
+@keyframes dance { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
+@keyframes sob { from { transform: translateY(0); } to { transform: translateY(3px); } }
+#victoryLine { margin: 4px 0; min-height: 1.4em; }
+#victoryScore { margin: 0; font-size: 28px; font-weight: bold; }
+#victoryButtons { display: flex; justify-content: center; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { #confetti i, #victoryBot svg { animation: none !important; } }
