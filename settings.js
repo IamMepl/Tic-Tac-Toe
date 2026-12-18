@@ -1,6 +1,6 @@
 // ---------- Settings menu and background music ----------
 const SETTINGS_KEY = 'ticTacToeSettings';
-const settings = { music: true, volume: 30, vinyl: true, sfx: true };
+const settings = { music: true, song: 'rainyDesk', volume: 30, vinyl: true, sfx: true };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
   Object.keys(settings).forEach((key) => {
@@ -8,21 +8,23 @@ try {
   });
 } catch (error) { /* no storage: use the defaults */ }
 
-let track = 'rainyDesk';
 let unlocked = false;        // browsers only allow audio after a tap or key press
 
 function playMusic() {
-  if (unlocked && settings.music && !document.hidden) bgm.play(track);
+  if (unlocked && settings.music && !document.hidden) bgm.play(settings.song);
 }
 
-function updateMusic(screen) {
-  if (screen !== gameScreen) track = 'rainyDesk';
-  else track = isSuper() ? 'lateNightInk' : 'coffeeSketch';
-  playMusic();
+function showNowPlaying() {
+  const option = [...$('song').options].find((item) => item.value === settings.song);
+  $('songName').innerText = option.text;
+  $('nowPlaying').classList.toggle('hidden', !settings.music);
 }
 
 function applySettings() {
   soundOn = settings.sfx;
+  if (![...$('song').options].some((item) => item.value === settings.song)) settings.song = 'rainyDesk';
+  $('song').value = settings.song;
+  showNowPlaying();
   bgm.setEnabled(settings.music);
   bgm.setVolume(settings.volume / 100);
   bgm.setVinyl(settings.vinyl);
@@ -33,12 +35,13 @@ function applySettings() {
   } catch (error) { /* keep them for this visit only */ }
 }
 
-[['musicOn', 'music'], ['musicVolume', 'volume'], ['vinylOn', 'vinyl'], ['sfxOn', 'sfx']].forEach(([id, key]) => {
+[['musicOn', 'music'], ['song', 'song'], ['musicVolume', 'volume'], ['vinylOn', 'vinyl'], ['sfxOn', 'sfx']].forEach(([id, key]) => {
   const input = $(id);
   if (input.type === 'checkbox') input.checked = settings[key];
   else input.value = settings[key];
   input.addEventListener('input', () => {
-    settings[key] = input.type === 'checkbox' ? input.checked : Number(input.value);
+    if (input.type === 'checkbox') settings[key] = input.checked;
+    else settings[key] = key === 'song' ? input.value : Number(input.value);
     applySettings();
   });
 });
