@@ -174,6 +174,9 @@ const MOODS = {
     <path fill="#fff" d="M86 119 Q100 138 114 119 Z"/>`,
   surprised: `<circle cx="84" cy="108" r="5"/><circle cx="116" cy="108" r="5"/>
     <ellipse cx="100" cy="127" rx="4" ry="5" fill="none"/>`,
+  cry: `<path fill="none" d="M77 110 Q84 116 91 110"/><path fill="none" d="M109 110 Q116 116 123 110"/>
+    <path fill="#6ab7ff" stroke="none" d="M84 116 q-5 9 0 12 q5 -3 0 -12z"/><path fill="#6ab7ff" stroke="none" d="M116 116 q-5 9 0 12 q5 -3 0 -12z"/>
+    <path fill="none" d="M91 131 Q100 122 109 131"/>`,
   thinking: `<circle cx="87" cy="104" r="3"/><circle cx="119" cy="104" r="3"/>
     <path fill="none" d="M94 126 Q100 122 106 127"/>`
 };
@@ -298,12 +301,16 @@ function updateRuleText() {
 function stopTimers() {
   clearInterval(timer);
   clearTimeout(pending);
+  clearTimeout(reactTimer);
 }
 
 function goHome() {
   stopTimers();
   playerTurn = false;
   $('banner').classList.add('hidden');
+  $('victory').classList.add('hidden');
+  $('pick').classList.add('hidden');
+  victoryToken++;
   sounds.click();
   showScreen(lobbyScreen);
 }
@@ -438,8 +445,15 @@ function drawWinLine(cells) {
 // ---------- Turns ----------
 function beginPlayerTurn() {
   playerTurn = true;
+  botWindow = false;
   turnInfo.innerText = 'Your Turn';
   cardUsed = false;
+  turnMarks = [];
+  if (isSuper()) {
+    snaps.X.push(snapshot());
+    if (snaps.X.length > 6) snaps.X.shift();
+    scheduleBotReaction();
+  }
   renderCards();
   startTimer();
 }
@@ -447,18 +461,43 @@ function beginPlayerTurn() {
 function beginComputerTurn() {
   playerTurn = false;
   clearInterval(timer);
-  timeLeft = TURN_TIME;
-  updateTimerUI();
   turnInfo.innerText = "Computer's Turn...";
-  // tunggu sebentar supaya ekspresi reaksi sempat terlihat
   cardUsed = false;
+  targeting = null;
+  turnMarks = [];
+  if (isSuper()) {
+    snaps.O.push(snapshot());
+    if (snaps.O.length > 6) snaps.O.shift();
+  }
+  botWindow = isSuper();                 // the player may still interrupt in Ultimate
   renderCards();
   // random thinking time, longest when you are one move from winning
   const total = findWinningMove('X') ? 3000 : 1500 + Math.random() * 1500;
+  startBotTimer(total);
   pending = later(() => {
     showThinking();
     pending = later(computerMove, total - REACTION_TIME);
   }, REACTION_TIME);
+}
+
+// The computer's clock counts down while it thinks
+function startBotTimer(total) {
+  clearInterval(timer);
+  let left = total;
+  const show = () => {
+    const seconds = Math.max(left, 0);
+    timerElement.innerText = `Bot thinking: ${(seconds / 1000).toFixed(1)}s`;
+    timerBar.style.width = `${(seconds / total) * 100}%`;
+  };
+  $('game').classList.add('botTurn');
+  $('game').classList.remove('urgent');
+  show();
+  timer = setInterval(() => {
+    if (paused) return;
+    left -= 100;
+    show();
+    if (left <= 0) clearInterval(timer);
+  }, 100);
 }
 
 function playerMove(row, col) {
@@ -467,7 +506,11 @@ function playerMove(row, col) {
 }
 
 function computerMove() {
+  botWindow = false;                     // too late to interrupt now
+  clearInterval(timer);
+  timerElement.innerText = 'Bot is moving...';
   const level = difficultySelect.value;
+  if (isSuper()) renderCards();
   if (isSuper() && !cardUsed) {
     if (computerCard(level)) return;           // the card was the whole turn
     if (cardUsed) {                            // let the announcement be read first
@@ -483,8 +526,10 @@ function placeMark(row, col, mark, timedOut = false) {
   playerTurn = false;
   clearInterval(timer);
   const blockedThreat = mark === 'X' && wouldWin(row, col, 'O');
+  const sabotaged = isSuper() && armed[other(mark)];   // a trapped mark is judged after it flips
 
   board[row][col] = mark;
+  turnMarks.push([row, col]);
   if (mark === 'X' && LINES.hurry.includes(bubble.innerText)) bubble.classList.add('hidden');
   hideThinking();
   drawMark(row, col, mark);
@@ -493,15 +538,18 @@ function placeMark(row, col, mark, timedOut = false) {
   cell.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}, ${mark}`);
   sounds[mark]();
   setMood(restingMood());
+  if (mark === 'X') lookAt(cell.getBoundingClientRect().left + 40, cell.getBoundingClientRect().top + 40);
 
-  const line = findWin(row, col, mark);
-  if (line) {
-    winRound(mark, line);
-    return;
-  }
-  if (emptyCells().length === 0) {
-    endGame('Draw!', 'draw', LINES.draw, 'happy');
-    return;
+  if (!sabotaged) {
+    const line = findWin(row, col, mark);
+    if (line) {
+      winRound(mark, line);
+      return;
+    }
+    if (emptyCells().length === 0) {
+      endGame('Draw!', 'draw', LINES.draw, 'happy');
+      return;
+    }
   }
 
   // Double card: the same side places one more mark
@@ -521,6 +569,12 @@ function placeMark(row, col, mark, timedOut = false) {
   extraMoves = 0;
   targeting = null;
 
+  if (sabotaged) {
+    resolveSabotage(mark, () => afterTurn(mark));
+    return;
+  }
+  turnMarks = [];
+
   if (mark === 'X') {
     if (timedOut) say(LINES.timeout, 'smug');
     else if (blockedThreat) say(LINES.blocked, 'surprised');
@@ -539,6 +593,7 @@ function winRound(mark, line) {
 
 function endGame(message, sound, lines, mood) {
   turnInfo.innerText = message;
+  botWindow = false;
   playerTurn = false;
   stopTimers();
   extraMoves = 0;
@@ -578,6 +633,7 @@ function resumeTimer() {
 }
 
 function updateTimerUI() {
+  $('game').classList.remove('botTurn');
   timerElement.innerText = `Time Left: ${timeLeft}s`;
   $('game').classList.toggle('urgent', timeLeft <= 5);
   timerBar.style.width = `${(timeLeft / TURN_TIME) * 100}%`;
@@ -825,3 +881,38 @@ function scoreCell(r, c, mark) {
 setMood('neutral');
 updateRuleText();
 Object.keys(TALLY_IDS).forEach((key) => drawTally(key));
+
+// ---------- The character feels alive: blinking, looking, reacting ----------
+(function blinkLoop() {
+  setTimeout(() => {
+    if (!document.hidden) {
+      face.classList.add('blink');
+      setTimeout(() => face.classList.remove('blink'), 140);
+    }
+    blinkLoop();
+  }, 2500 + Math.random() * 3500);
+})();
+
+function lookAt(x, y) {
+  const box = $('character').getBoundingClientRect();
+  const dx = x - (box.left + box.width / 2);
+  const dy = y - (box.top + box.height / 2);
+  const length = Math.hypot(dx, dy) || 1;
+  const reach = Math.min(1, length / 200) * 3.5;
+  face.style.setProperty('--lx', `${((dx / length) * reach).toFixed(1)}px`);
+  face.style.setProperty('--ly', `${((dy / length) * reach).toFixed(1)}px`);
+}
+
+boardSvg.addEventListener('pointermove', (event) => lookAt(event.clientX, event.clientY));
+boardSvg.addEventListener('pointerleave', () => {
+  face.style.setProperty('--lx', '0px');
+  face.style.setProperty('--ly', '0px');
+});
+
+function charAct(kind) {
+  const character = $('character');
+  character.classList.remove('hop', 'wiggle');
+  void character.getBoundingClientRect();
+  character.classList.add(kind);
+  setTimeout(() => character.classList.remove(kind), 700);
+}
