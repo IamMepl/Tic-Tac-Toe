@@ -9,18 +9,28 @@
 </head>
 <body>
 
-  <div id="nowPlaying" class="hidden"><small>♪ Now playing</small><span id="songName"></span></div>
-  <button id="settingsButton" class="small" type="button" aria-label="Settings">⚙️</button>
+  <div id="topBar">
+    <div id="nowPlaying" class="hidden"><small>♪ Now playing</small><span id="songName"></span></div>
+    <div id="topActions">
+      <button id="settingsButton" class="small" type="button" aria-label="Settings"><span data-icon="gear"></span></button>
+    </div>
+  </div>
 
   <div id="lobby" class="screen">
+    <div class="lobby-doodles" aria-hidden="true">
+      <svg class="lobby-doodle d-x" viewBox="0 0 80 80"><path d="M16 16 L64 64 M64 16 L16 64" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
+      <svg class="lobby-doodle d-o" viewBox="0 0 84 84"><circle cx="42" cy="42" r="26" stroke="currentColor" stroke-width="7" stroke-dasharray="145 18" fill="none"/></svg>
+      <svg class="lobby-doodle d-card" viewBox="0 0 96 72"><rect x="10" y="10" width="52" height="52" rx="8" stroke="currentColor" stroke-width="4" fill="#fffdf8"/><rect x="30" y="14" width="52" height="52" rx="8" stroke="currentColor" stroke-width="4" fill="#fffdf8"/></svg>
+      <svg class="lobby-doodle d-spark" viewBox="0 0 72 72"><path d="M36 8 L42 28 L64 36 L42 44 L36 64 L30 44 L8 36 L30 28 Z" stroke="currentColor" stroke-width="4" fill="none" stroke-linejoin="round"/></svg>
+    </div>
     <h1><span class="ink-x">Tic</span> Tac <span class="ink-o">Toe</span></h1>
     <button id="classicButton" class="mode-button" type="button">
       <b>Classic</b><small>Pick a board and play</small>
     </button>
     <button id="ultimateButton" class="mode-button" type="button">
-      <b>Ultimate</b><small>3 rounds with SuperCards</small>
+      <span class="mode-badge">Card Mode</span><b>Ultimate</b><small>3 rounds with SuperCards</small>
     </button>
-    <small class="version">Version 2.0</small>
+    <small class="version-stamp">Version 2.0</small>
   </div>
 
   <div id="home" class="screen hidden">
@@ -110,7 +120,7 @@
     </div>
   </div>
 
-  <div id="banner" class="hidden" role="status">🎴 Card Gacha!</div>
+  <div id="banner" class="hidden" role="status"><span data-icon="cards"></span> Card Gacha!</div>
 
   <div id="notice" class="hidden" role="status"></div>
 
@@ -158,15 +168,15 @@
     <div class="gacha-box">
       <h3>Who goes first?</h3>
       <div id="rpsHands" aria-hidden="true">
-        <div><span id="rpsYou">✊</span><small>You</small></div>
-        <div><span id="rpsBot">✊</span><small>Bot</small></div>
+        <div><span id="rpsYou" data-icon="rock"></span><small>You</small></div>
+        <div><span id="rpsBot" data-icon="rock"></span><small>Bot</small></div>
       </div>
       <p id="rpsResult" role="status"></p>
       <p id="rpsTimer"></p>
       <div id="rpsChoices">
-        <button type="button" data-hand="rock">✊<small>Rock</small></button>
-        <button type="button" data-hand="paper">✋<small>Paper</small></button>
-        <button type="button" data-hand="scissors">✌️<small>Scissors</small></button>
+        <button type="button" data-hand="rock"><i data-icon="rock"></i><small>Rock</small></button>
+        <button type="button" data-hand="paper"><i data-icon="paper"></i><small>Paper</small></button>
+        <button type="button" data-hand="scissors"><i data-icon="scissors"></i><small>Scissors</small></button>
       </div>
     </div>
   </div>
